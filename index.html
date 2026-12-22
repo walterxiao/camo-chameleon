@@ -546,7 +546,7 @@ function createClient(me,opts){
   opts=opts||{};
   var C={me:me,roomCode:null,state:null,players:{},
     lastStateVersion:-1,bots:{}, /* botId -> ai state (host only) */
-    fetchFn:opts.fetchFn||(typeof fetch!=="undefined"?fetch:null)};
+    fetchFn:opts.fetchFn||(typeof fetch!=="undefined"?(typeof window!=="undefined"?fetch.bind(window):fetch):null)};
   function roomBase(){
     return FB_BASE+"/rooms/CAMO-"+encodeURIComponent(C.roomCode)+"/profiles";
   }
