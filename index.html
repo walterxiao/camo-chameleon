@@ -1,0 +1,1847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>🦎 Camo Chameleon — Paint Hide &amp; Seek</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.158.0/three.min.js"></script>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;font-family:"Baloo 2","Comic Sans MS","Chalkboard SE",system-ui,sans-serif;background:#7ec850;color:#223}
+  #gl{position:fixed;inset:0;touch-action:none}
+  .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;overflow-y:auto;padding:18px 14px 30px;background:linear-gradient(180deg,#8ee06a,#4caf50 60%,#388e3c);z-index:20}
+  .hidden{display:none!important}
+  h1.logo{font-size:44px;margin:10px 0 2px;color:#fff;text-shadow:0 3px 0 #2e7d32,0 6px 14px rgba(0,0,0,.25);letter-spacing:.5px;text-align:center}
+  .sub{color:#eaffea;font-size:18px;font-weight:700;margin:0 0 14px;text-align:center}
+  .card{background:#fff;border-radius:24px;padding:18px;width:100%;max-width:460px;box-shadow:0 10px 30px rgba(0,0,0,.25);margin-bottom:14px}
+  .card h2{margin:0 0 10px;font-size:22px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:3px solid #c8e6c9;background:#f1f8e9;border-radius:999px;padding:10px 16px;font-size:19px;font-weight:800;cursor:pointer}
+  .chip.sel{border-color:#43a047;background:#c8e6c9;transform:scale(1.05)}
+  .avatars{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .av{font-size:30px;border:3px solid transparent;background:#f5f5f5;border-radius:16px;padding:4px 8px;cursor:pointer}
+  .av.sel{border-color:#43a047;background:#e8f5e9;transform:scale(1.1)}
+  input[type=text]{width:100%;font-size:20px;padding:12px;border:3px solid #c8e6c9;border-radius:16px;font-family:inherit;font-weight:700;text-transform:uppercase}
+  input.namein{text-transform:none;margin-top:10px}
+  .bigbtn{display:block;width:100%;border:none;border-radius:20px;padding:18px;font-size:24px;font-weight:900;font-family:inherit;cursor:pointer;color:#fff;background:#43a047;box-shadow:0 6px 0 #2e7d32;margin-top:12px}
+  .bigbtn:active{transform:translateY(4px);box-shadow:0 2px 0 #2e7d32}
+  .bigbtn.orange{background:#fb8c00;box-shadow:0 6px 0 #e65100}
+  .bigbtn.blue{background:#1e88e5;box-shadow:0 6px 0 #1565c0}
+  .bigbtn.pink{background:#ec407a;box-shadow:0 6px 0 #ad1457}
+  .bigbtn:disabled{opacity:.45}
+  .rowbtns{display:flex;gap:10px}.rowbtns .bigbtn{flex:1}
+  .code{font-size:52px;font-weight:900;letter-spacing:8px;text-align:center;color:#2e7d32}
+  .qr{display:block;margin:6px auto;border-radius:14px;background:#fff;padding:8px}
+  .plist{display:flex;flex-direction:column;gap:8px}
+  .prow{display:flex;align-items:center;gap:10px;background:#f1f8e9;border-radius:16px;padding:8px 12px;font-size:20px;font-weight:800}
+  .prow .tag{margin-left:auto;font-size:14px;background:#c8e6c9;border-radius:999px;padding:3px 10px}
+  .pickrow{display:flex;gap:8px}
+  .pick{flex:1;border:3px solid #e0e0e0;background:#fafafa;border-radius:18px;padding:12px 4px;font-size:17px;font-weight:900;font-family:inherit;cursor:pointer;text-align:center}
+  .pick .emo{font-size:34px;display:block}
+  .pick.sel{border-color:#43a047;background:#e8f5e9}
+  .small{font-size:15px;color:#666;font-weight:700;text-align:center}
+  .linkbtn{background:none;border:none;color:#fff;font-size:17px;font-weight:800;text-decoration:underline;cursor:pointer;font-family:inherit}
+  /* HUD */
+  #hud{position:fixed;inset:0;z-index:10;pointer-events:none}
+  #banner{position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%);background:rgba(255,255,255,.94);border-radius:999px;padding:8px 20px;font-size:23px;font-weight:900;box-shadow:0 4px 16px rgba(0,0,0,.25);white-space:nowrap}
+  #timerbar{position:absolute;top:calc(env(safe-area-inset-top) + 58px);left:50%;transform:translateX(-50%);width:min(70vw,420px);height:14px;background:rgba(0,0,0,.3);border-radius:999px;overflow:hidden}
+  #timerfill{height:100%;background:linear-gradient(90deg,#66bb6a,#ffee58,#ef5350);width:100%;border-radius:999px}
+  #toast{position:absolute;top:22%;left:50%;transform:translateX(-50%);background:rgba(34,34,34,.85);color:#fff;border-radius:18px;padding:12px 22px;font-size:22px;font-weight:900;opacity:0;transition:opacity .25s;white-space:nowrap}
+  #blend{position:absolute;top:calc(env(safe-area-inset-top) + 84px);left:12px;background:rgba(255,255,255,.94);border-radius:18px;padding:6px 12px;font-size:17px;font-weight:900;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+  #joy{position:absolute;left:18px;bottom:calc(env(safe-area-inset-bottom) + 22px);width:132px;height:132px;border-radius:50%;background:rgba(255,255,255,.28);border:3px solid rgba(255,255,255,.6);pointer-events:auto;touch-action:none}
+  #joyknob{position:absolute;left:50%;top:50%;width:58px;height:58px;border-radius:50%;background:rgba(255,255,255,.92);transform:translate(-50%,-50%);box-shadow:0 4px 12px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;font-size:26px}
+  #btns{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom) + 18px);display:flex;flex-direction:column;gap:10px;align-items:flex-end;pointer-events:auto}
+  .hbtn{border:none;border-radius:20px;padding:14px 18px;font-size:20px;font-weight:900;font-family:inherit;color:#fff;background:rgba(67,160,71,.95);box-shadow:0 5px 0 rgba(0,0,0,.3);cursor:pointer;min-width:118px}
+  .hbtn:active{transform:translateY(3px)}
+  .hbtn.tag{background:#fb8c00;font-size:26px;padding:20px 26px;border-radius:26px}
+  .hbtn.paint{background:#ec407a}
+  .hbtn.sel{outline:4px solid #fff}
+  #poserow{display:flex;gap:8px}
+  #poserow .hbtn{min-width:0;padding:12px 14px;font-size:24px}
+  #blind{position:fixed;inset:0;z-index:15;background:linear-gradient(180deg,#5e35b1,#311b92);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:20px}
+  #blind .big{font-size:110px}
+  #blind h2{font-size:38px;margin:6px 0}
+  #blind p{font-size:22px;font-weight:700}
+  #paintpanel{position:fixed;left:0;right:0;bottom:0;z-index:16;background:rgba(255,255,255,.97);border-radius:26px 26px 0 0;padding:14px 14px calc(env(safe-area-inset-bottom) + 14px);box-shadow:0 -8px 30px rgba(0,0,0,.3)}
+  #paintpanel h3{margin:0 0 8px;font-size:21px;text-align:center}
+  .swatches{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+  .sw{width:46px;height:46px;border-radius:14px;border:3px solid rgba(0,0,0,.15);cursor:pointer;padding:0}
+  .sw.sel{border-color:#223;transform:scale(1.15)}
+  .patrow{display:flex;gap:8px;justify-content:center;margin:10px 0}
+  .pat{flex:1;max-width:110px;height:52px;border-radius:14px;border:3px solid #e0e0e0;cursor:pointer;font-size:24px;background:#fafafa}
+  .pat.sel{border-color:#43a047;background:#e8f5e9}
+  #overlay{position:fixed;inset:0;z-index:18;background:rgba(20,40,20,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+  #overlay .card{max-height:88vh;overflow-y:auto}
+  .score{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:900;padding:8px 10px;border-radius:14px;background:#f1f8e9;margin-bottom:8px}
+  .score .pts{margin-left:auto;color:#2e7d32}
+  #confetti{position:fixed;inset:0;pointer-events:none;z-index:30;overflow:hidden}
+  #confetti i{position:absolute;top:-16px;width:11px;height:17px;border-radius:3px;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(112vh) rotate(760deg)}}
+  .howto{font-size:19px;font-weight:700;line-height:1.55}
+</style>
+</head>
+<body>
+<div id="gl"></div>
+<div id="app"></div>
+<div id="confetti" class="hidden"></div>
+<script>
+"use strict";
+/* ============================================================
+   🦎 CAMO CHAMELEON — original paint hide-and-seek party game.
+   Multiplayer: each player writes their OWN doc in Firestore
+   (rooms/CAMO-<code>/profiles/<playerId>) + one shared state doc
+   (profiles/state) owned by the host. Same Firebase project as
+   Taboo/UNO; JSON lives in the `name` field (rules-friendly).
+   Bots run on the host's phone and write bot docs the same way.
+   ============================================================ */
+var FB_KEY="AIzaSyB2Cdud4AVZx3D9DhjC-rH0RazAycbmTag";
+var FB_BASE="https://firestore.googleapis.com/v1/projects/thermodynamics-formula-trainer/databases/(default)/documents";
+
+/* ---------------- helpers ---------------- */
+function $(s){return document.querySelector(s)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function uid(){return "p"+Math.random().toString(36).slice(2,10)}
+function clamp(v,a,b){return v<a?a:(v>b?b:v)}
+function lerp(a,b,t){return a+(b-a)*t}
+function dist2d(ax,az,bx,bz){var dx=ax-bx,dz=az-bz;return Math.sqrt(dx*dx+dz*dz)}
+function angLerp(a,b,t){var d=(b-a)%(Math.PI*2);
+  if(d>Math.PI)d-=Math.PI*2; if(d<-Math.PI)d+=Math.PI*2; return a+d*t}
+function hexRgb(h){h=String(h||"#ffffff").replace("#","");
+  if(h.length===3)h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+  var n=parseInt(h,16);return [n>>16&255,n>>8&255,n&255]}
+function rgbHex(r,g,b){function p(v){v=clamp(Math.round(v),0,255).toString(16);
+  return v.length<2?"0"+v:v} return "#"+p(r)+p(g)+p(b)}
+function mixHex(a,b,t){var A=hexRgb(a),B=hexRgb(b);
+  return rgbHex(lerp(A[0],B[0],t),lerp(A[1],B[1],t),lerp(A[2],B[2],t))}
+function shade(h,f){var c=hexRgb(h);return rgbHex(c[0]*f,c[1]*f,c[2]*f)}
+function colorDist(a,b){var A=hexRgb(a),B=hexRgb(b);
+  var dr=A[0]-B[0],dg=A[1]-B[1],db=A[2]-B[2];
+  return Math.sqrt(dr*dr+dg*dg+db*db)} /* 0..441 */
+var BOT_NAMES=["🤖 Congee","🤖 Noodle","🤖 Ayako","🤖 Mochi","🤖 Pudding"];
+var AVATARS=["🦎","🦁","🐼","🦊","🐸","🦄","🐙","🐰"];
+var NAME_CHIPS=["Walter","Kelly","Rachel","Rylee","Ronan"];
+var POSES=["stand","crouch","lie"];
+var POSE_EMO={stand:"🧍",crouch:"🧎",lie:"🛌"};
+var PATTERNS=["solid","duo","stripes","spots"];
+var PAT_EMO={solid:"⬛",duo:"🌓",stripes:"🦓",spots:"🐆"};
+var BASIC_COLORS=["#ffffff","#222222","#e53935","#fb8c00","#fdd835","#43a047",
+  "#00acc1","#1e88e5","#5e35b1","#ec407a","#8d6e63","#90a4ae"];
+
+/* ---------------- maps ----------------
+   Room is 24 x 18 m (x -12..12, z -9..9). Props: t=type, x,z center,
+   w,d footprint, h height, c color, p pattern, r rotationY (visual only;
+   colliders stay axis-aligned, generous/forgiving). flat = walk-over. */
+function P(t,x,z,w,d,h,c,p,extra){var o={t:t,x:x,z:z,w:w,d:d,h:h,c:c,p:p||"solid"};
+  if(extra)for(var k in extra)o[k]=extra[k]; return o}
+var MAPS={
+house:{name:"Cozy House",emo:"🏠",sky:"#ffe8c9",floor:"#b07a45",floorPat:"stripes",
+  walls:["#f6c177","#a8d8a8","#f2a7bb","#9fc7e8"], /* N,S,W,E */
+  props:[
+   P("rug",0,1,7,5,0.04,"#c62828","checkers",{flat:1}),
+   P("sofa",0,-6.8,5.4,1.8,1.15,"#1565c0","solid"),
+   P("table",0,-4.2,2.6,1.3,0.75,"#8d6e63","stripes"),
+   P("shelf",-11,-2,1.4,6,2.4,"#6d4c41","stripes"),
+   P("tv",5.5,-8.4,3.6,0.5,1.9,"#263238","solid"),
+   P("plant",-10.6,7.6,1.2,1.2,1.7,"#2e7d32","spots"),
+   P("plant",10.8,-7.8,1.2,1.2,1.5,"#43a047","spots"),
+   P("bed",8.6,5.6,3.4,4.6,0.95,"#7e57c2","spots"),
+   P("box",-7.5,5.5,1.8,1.8,1.8,"#fdd835","checkers"),
+   P("box",-5.6,6.4,1.3,1.3,1.3,"#ec407a","dots"),
+   P("cyl",6.8,-2.5,1.5,1.5,2.0,"#00acc1","stripes"),
+   P("shelf",11.2,1.5,1.3,4.5,2.2,"#ef6c00","solid"),
+   P("table",-6,-5.5,2.2,2.2,0.8,"#26a69a","checkers"),
+   P("picture",-4,-8.85,2.6,0.15,1.6,"#fdd835","dots",{flat:1,wall:"N",y:1.9}),
+   P("picture",3.5,8.85,3,0.15,1.8,"#42a5f5","stripes",{flat:1,wall:"S",y:1.9}),
+   P("picture",-11.85,3.5,0.15,2.6,1.6,"#ab47bc","checkers",{flat:1,wall:"W",y:1.9}),
+   P("lamp",10.7,8,0.9,0.9,1.8,"#ffee58","solid")
+  ],
+  spots:[
+   {x:0,z:-5.6,ry:0,pose:"crouch",c:"#1565c0",p:"solid"},
+   {x:-10.2,z:-2,ry:Math.PI/2,pose:"stand",c:"#6d4c41",p:"stripes"},
+   {x:8.6,z:3.2,ry:Math.PI,pose:"lie",c:"#7e57c2",p:"spots"},
+   {x:-7.5,z:3.9,ry:0,pose:"crouch",c:"#fdd835",p:"solid"},
+   {x:5.5,z:-7.3,ry:0,pose:"stand",c:"#263238",p:"solid"},
+   {x:10.3,z:1.5,ry:-Math.PI/2,pose:"stand",c:"#ef6c00",p:"solid"},
+   {x:-4,z:-8.1,ry:0,pose:"stand",c:"#f6c177",p:"solid"},
+   {x:3.5,z:8.1,ry:Math.PI,pose:"crouch",c:"#9fc7e8",p:"solid"},
+   {x:-10.6,z:6.3,ry:0,pose:"crouch",c:"#2e7d32",p:"spots"},
+   {x:6.8,z:-0.9,ry:Math.PI,pose:"stand",c:"#00acc1",p:"stripes"}
+  ]},
+garden:{name:"Sunny Garden",emo:"🌻",sky:"#aee2ff",floor:"#58b368",floorPat:"spots",
+  walls:["#8d6e63","#8d6e63","#795548","#795548"],fence:1,
+  props:[
+   P("pond",6.5,4.5,5.5,4,0.05,"#29b6f6","dots",{flat:1}),
+   P("tree",-9,-6,1.6,1.6,3.4,"#2e7d32","spots"),
+   P("tree",9.5,-6.5,1.6,1.6,3.8,"#388e3c","spots"),
+   P("tree",-2,6.8,1.5,1.5,3.2,"#43a047","spots"),
+   P("hedge",-6.5,0.5,1.6,6.5,1.5,"#1b5e20","spots"),
+   P("hedge",3,-3.5,6.5,1.6,1.5,"#2e7d32","spots"),
+   P("flowers",-9.5,5,3.6,2.2,0.7,"#ec407a","dots"),
+   P("flowers",0,-7.6,5,1.8,0.7,"#fdd835","dots"),
+   P("flowers",10.6,0.5,2,4.5,0.7,"#ab47bc","dots"),
+   P("bench",-3.5,-3,2.6,1,0.9,"#a1887f","stripes"),
+   P("rock",7.5,-0.5,1.7,1.5,1.1,"#90a4ae","solid"),
+   P("rock",-10,-1.5,1.4,1.4,0.95,"#78909c","solid"),
+   P("box",-4.5,4,1.6,1.6,1.6,"#ef6c00","checkers"),
+   P("cyl",11,7.8,1.3,1.3,1.9,"#c62828","stripes"),
+   P("flowers",5.5,8,4.5,1.6,0.7,"#ff7043","dots")
+  ],
+  spots:[
+   {x:-7.6,z:-6,ry:Math.PI/2,pose:"stand",c:"#2e7d32",p:"spots"},
+   {x:-5.4,z:0.5,ry:Math.PI/2,pose:"crouch",c:"#1b5e20",p:"spots"},
+   {x:3,z:-1.9,ry:Math.PI,pose:"crouch",c:"#2e7d32",p:"spots"},
+   {x:-9.5,z:3.4,ry:0,pose:"lie",c:"#ec407a",p:"spots"},
+   {x:0,z:-6.2,ry:0,pose:"lie",c:"#fdd835",p:"spots"},
+   {x:9.4,z:0.5,ry:-Math.PI/2,pose:"crouch",c:"#ab47bc",p:"spots"},
+   {x:7.5,z:0.7,ry:0,pose:"crouch",c:"#90a4ae",p:"solid"},
+   {x:6.5,z:4.5,ry:0,pose:"lie",c:"#29b6f6",p:"solid"},
+   {x:-4.5,z:2.7,ry:0,pose:"stand",c:"#ef6c00",p:"solid"},
+   {x:-2,z:5.4,ry:Math.PI,pose:"stand",c:"#43a047",p:"spots"}
+  ]},
+studio:{name:"Art Studio",emo:"🎨",sky:"#f3e5f5",floor:"#cfd8dc",floorPat:"checkers",
+  walls:["#ffffff","#ffe082","#b2dfdb","#f8bbd0"],
+  props:[
+   P("rug",-3,2,6,4.5,0.04,"#5e35b1","dots",{flat:1}),
+   P("easel",-8,-5.5,1.8,0.7,2.1,"#e53935","stripes"),
+   P("easel",-4.5,-6.2,1.8,0.7,2.1,"#1e88e5","dots"),
+   P("easel",0,-5.8,1.8,0.7,2.1,"#fdd835","checkers"),
+   P("easel",4.5,-6.2,1.8,0.7,2.1,"#43a047","stripes"),
+   P("shelf",-11.2,2,1.3,6,2.3,"#8e24aa","solid"),
+   P("shelf",11.2,-1,1.3,5,2.3,"#fb8c00","stripes"),
+   P("box",7,5.5,2,2,2,"#00acc1","checkers"),
+   P("box",9.3,6.3,1.4,1.4,1.4,"#ec407a","dots"),
+   P("box",-8.5,6.5,1.7,1.7,1.7,"#7cb342","stripes"),
+   P("table",2.5,2.5,3.4,1.8,0.85,"#ffffff","dots"),
+   P("cyl",-6.5,0.5,1.4,1.4,2.1,"#3949ab","stripes"),
+   P("plant",10.8,7.8,1.2,1.2,1.6,"#2e7d32","spots"),
+   P("picture",-6,-8.85,3,0.15,2,"#ef5350","checkers",{flat:1,wall:"N",y:2}),
+   P("picture",7,-8.85,3,0.15,2,"#26a69a","dots",{flat:1,wall:"N",y:2}),
+   P("picture",2,8.85,3.4,0.15,2,"#ffa726","stripes",{flat:1,wall:"S",y:2}),
+   P("sofa",8.8,1.8,1.8,4.6,1.1,"#d81b60","solid")
+  ],
+  spots:[
+   {x:-8,z:-4.3,ry:0,pose:"stand",c:"#e53935",p:"stripes"},
+   {x:-4.5,z:-5,ry:0,pose:"crouch",c:"#1e88e5",p:"spots"},
+   {x:0,z:-4.6,ry:0,pose:"stand",c:"#fdd835",p:"solid"},
+   {x:4.5,z:-5,ry:0,pose:"crouch",c:"#43a047",p:"stripes"},
+   {x:-10.3,z:2,ry:Math.PI/2,pose:"stand",c:"#8e24aa",p:"solid"},
+   {x:10.3,z:-1,ry:-Math.PI/2,pose:"stand",c:"#fb8c00",p:"stripes"},
+   {x:7,z:3.8,ry:0,pose:"crouch",c:"#00acc1",p:"solid"},
+   {x:-8.5,z:5.1,ry:0,pose:"stand",c:"#7cb342",p:"stripes"},
+   {x:2,z:8.1,ry:Math.PI,pose:"crouch",c:"#ffe082",p:"solid"},
+   {x:7.6,z:1.8,ry:-Math.PI/2,pose:"lie",c:"#d81b60",p:"solid"}
+  ]}
+};
+var MAP_KEYS=["house","garden","studio"];
+var ROOM_W=24, ROOM_D=18;
+function mapPalette(mapKey){
+  var m=MAPS[mapKey],seen={},out=[];
+  function add(c){if(c&&!seen[c]){seen[c]=1;out.push(c)}}
+  m.walls.forEach(add); add(m.floor);
+  m.props.forEach(function(p){add(p.c)});
+  return out;
+}
+/* colliders: AABB list from non-flat props */
+function colliders(mapKey){
+  return MAPS[mapKey].props.filter(function(p){return !p.flat}).map(function(p){
+    return {x1:p.x-p.w/2,x2:p.x+p.w/2,z1:p.z-p.d/2,z2:p.z+p.d/2,h:p.h,c:p.c}});
+}
+/* move a circle (radius r) by dx,dz with axis-separated AABB collision */
+function moveCollide(mapKey,x,z,dx,dz,r){
+  var cols=colliders(mapKey);
+  function hit(nx,nz){
+    if(nx< -ROOM_W/2+r||nx>ROOM_W/2-r||nz< -ROOM_D/2+r||nz>ROOM_D/2-r)return true;
+    for(var i=0;i<cols.length;i++){var c=cols[i];
+      if(nx>c.x1-r&&nx<c.x2+r&&nz>c.z1-r&&nz<c.z2+r)return true}
+    return false;
+  }
+  if(hit(x,z)){ /* already inside something: let them wiggle out */
+    return {x:clamp(x+dx,-ROOM_W/2+r,ROOM_W/2-r),
+            z:clamp(z+dz,-ROOM_D/2+r,ROOM_D/2-r)};
+  }
+  if(!hit(x+dx,z))x+=dx; else if(!hit(x+dx*0.4,z))x+=dx*0.4;
+  if(!hit(x,z+dz))z+=dz; else if(!hit(x,z+dz*0.4))z+=dz*0.4;
+  return {x:x,z:z};
+}
+/* nearest surface color behind/around a point (for blend meter + Match!) */
+function backdropAt(mapKey,x,z){
+  var m=MAPS[mapKey],best=null;
+  function consider(c,d,pat){if(!best||d<best.d)best={c:c,d:d,p:pat||"solid"}}
+  consider(m.walls[0],Math.abs(z+ROOM_D/2),"solid");
+  consider(m.walls[1],Math.abs(ROOM_D/2-z),"solid");
+  consider(m.walls[2],Math.abs(x+ROOM_W/2),"solid");
+  consider(m.walls[3],Math.abs(ROOM_W/2-x),"solid");
+  m.props.forEach(function(p){
+    if(p.flat&&p.t!=="rug"&&p.t!=="pond")return;
+    var dx=Math.max(Math.abs(x-p.x)-p.w/2,0),dz=Math.max(Math.abs(z-p.z)-p.d/2,0);
+    consider(p.c,Math.sqrt(dx*dx+dz*dz),p.p);
+  });
+  if(best.d>3.2)return {c:m.floor,d:best.d,p:m.floorPat};
+  return best;
+}
+function paintAvg(paint){
+  if(!paint)return "#ffffff";
+  if(paint.pat==="solid")return paint.c1;
+  return mixHex(paint.c1,paint.c2||paint.c1,0.5);
+}
+function blendScore(mapKey,x,z,paint,pose){
+  var back=backdropAt(mapKey,x,z);
+  var d=colorDist(paintAvg(paint),back.c);
+  var s=clamp(100-d/2.0,0,100);
+  if(pose==="lie")s=clamp(s+8,0,100);
+  if(pose==="crouch")s=clamp(s+4,0,100);
+  return {score:Math.round(s),back:back};
+}
+function blendFace(score){
+  if(score>=82)return {emo:"🦎",txt:"Invisible!"};
+  if(score>=62)return {emo:"😎",txt:"Sneaky!"};
+  if(score>=42)return {emo:"🙂",txt:"OK"};
+  if(score>=22)return {emo:"😬",txt:"Easy to see"};
+  return {emo:"😱",txt:"SO visible!"};
+}
+/* bot seeker spotting chance per 0.5s check */
+function spotChance(opts){
+  var d=opts.dist; if(d>11)return 0;
+  var base=d<2?0.55:(d<4?0.30:(d<7?0.15:0.06));
+  var camo=opts.blend; /* 0..100 */
+  var cf=camo>=85?0.06:(camo>=70?0.20:(camo>=55?0.42:(camo>=40?0.68:1.0)));
+  var mf=opts.moving?3.2:1;
+  var pf=opts.pose==="lie"?0.65:(opts.pose==="crouch"?0.8:1);
+  if(!opts.los)return 0;
+  if(!opts.facing&&d>=2.2)return 0;
+  return clamp(base*cf*mf*pf,0,0.95);
+}
+/* line of sight: segment vs tall prop AABBs (2D) */
+function losClear(mapKey,ax,az,bx,bz){
+  var cols=colliders(mapKey);
+  for(var i=0;i<cols.length;i++){var c=cols[i];
+    if(c.h<1.25)continue;
+    /* sample along segment, ignore endpoints near players */
+    for(var t=0.12;t<0.9;t+=0.06){
+      var x=lerp(ax,bx,t),z=lerp(az,bz,t);
+      if(x>c.x1&&x<c.x2&&z>c.z1&&z<c.z2)return false;
+    }
+  }
+  return true;
+}
+/* BFS path on a 1m grid so bots walk around furniture */
+function findPath(mapKey,sx,sz,tx,tz){
+  var cols=colliders(mapKey);
+  function blocked(x,z){
+    if(x<-ROOM_W/2+0.5||x>ROOM_W/2-0.5||z<-ROOM_D/2+0.5||z>ROOM_D/2-0.5)
+      return true;
+    for(var i=0;i<cols.length;i++){var c=cols[i];
+      if(x>c.x1-0.45&&x<c.x2+0.45&&z>c.z1-0.45&&z<c.z2+0.45)return true}
+    return false;
+  }
+  function cell(v,off){return Math.round(v+off)}
+  var W=ROOM_W,H=ROOM_D;
+  var s={x:cell(sx,W/2),z:cell(sz,H/2)},t={x:cell(tx,W/2),z:cell(tz,H/2)};
+  s.x=clamp(s.x,0,W-1);s.z=clamp(s.z,0,H-1);
+  t.x=clamp(t.x,0,W-1);t.z=clamp(t.z,0,H-1);
+  /* if target cell blocked, search nearby free cell */
+  if(blocked(t.x-W/2,t.z-H/2)){
+    var found=null;
+    for(var r=1;r<5&&!found;r++)
+      for(var dx=-r;dx<=r&&!found;dx++)for(var dz=-r;dz<=r;dz++){
+        var nx=t.x+dx,nz=t.z+dz;
+        if(nx>=0&&nx<W&&nz>=0&&nz<H&&!blocked(nx-W/2,nz-H/2))
+          found={x:nx,z:nz};
+      }
+    if(found)t=found;
+  }
+  var prev={},seen={},queue=[s];
+  seen[s.x+","+s.z]=1;
+  while(queue.length){
+    var cur=queue.shift();
+    if(cur.x===t.x&&cur.z===t.z)break;
+    var dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+    for(var i=0;i<dirs.length;i++){
+      var nx=cur.x+dirs[i][0],nz=cur.z+dirs[i][1];
+      if(nx<0||nx>=W||nz<0||nz>=H)continue;
+      var k=nx+","+nz;
+      if(seen[k]||blocked(nx-W/2,nz-H/2))continue;
+      seen[k]=1;prev[k]=cur;queue.push({x:nx,z:nz});
+    }
+  }
+  if(!seen[t.x+","+t.z])return [{x:tx,z:tz}];
+  var path=[],node=t;
+  while(node){path.unshift({x:node.x-W/2,z:node.z-H/2});
+    node=prev[node.x+","+node.z]}
+  path.push({x:tx,z:tz});
+  return path;
+}
+function waypoints(mapKey){
+  var pts=[];
+  for(var x=-10;x<=10;x+=3.4)for(var z=-7;z<=7;z+=3.2){
+    var blocked=colliders(mapKey).some(function(c){
+      return x>c.x1-0.7&&x<c.x2+0.7&&z>c.z1-0.7&&z<c.z2+0.7});
+    if(!blocked)pts.push({x:x,z:z});
+  }
+  return pts;
+}
+
+/* ---------------- multiplayer client ----------------
+   One Client per device. Host = state.hostId; host runs phase
+   timers, processes tags, drives bots. Host migration: if the
+   host's heartbeat is stale >9s, the earliest-joined human
+   still present claims host (bots get adopted). */
+function fsDoc(obj,tag){
+  return {fields:{name:{stringValue:JSON.stringify(obj)},
+    xp:{integerValue:String(obj.version||1)},
+    wins:{integerValue:"0"},losses:{integerValue:"0"},
+    color:{stringValue:tag||"camo-v1"},
+    updatedAt:{stringValue:new Date().toISOString()}}};
+}
+function fsParse(j){
+  if(!j||!j.fields||!j.fields.name)return null;
+  try{return JSON.parse(j.fields.name.stringValue)}catch(e){return null}
+}
+var PHASES={lobby:"lobby",paint:"paint",hide:"hide",seek:"seek",
+  roundEnd:"roundEnd",finished:"finished"};
+function defaultSettings(){
+  return {map:"house",mode:"infection",rounds:3,
+    paintMs:40000,hideMs:20000,seekMs:90000,blendMeter:true};
+}
+function newState(hostId,settings){
+  return {version:1,hostId:hostId,phase:"lobby",phaseEndsAt:0,
+    round:0,settings:settings||defaultSettings(),
+    seekers:[],found:{},waiting:[],scores:{},feed:[],
+    processedTags:[],seekerTurn:0,seekStartedAt:0,spawns:{},
+    updatedAt:Date.now(),updatedBy:hostId};
+}
+function sortedPlayers(players){
+  return Object.keys(players).map(function(id){return players[id]})
+    .filter(function(p){return p&&!p.left})
+    .sort(function(a,b){return (a.joinedAt||0)-(b.joinedAt||0)});
+}
+function roleOf(state,id){
+  if(!state||state.phase==="lobby")return "lobby";
+  if((state.waiting||[]).indexOf(id)>=0)return "spectator";
+  if((state.seekers||[]).indexOf(id)>=0)return "seeker";
+  if(state.found&&state.found[id])
+    return state.settings.mode==="infection"?"seeker":"found";
+  return "hider";
+}
+function feedPush(state,text){
+  state.feed=state.feed||[];state.feed.push(text);
+  if(state.feed.length>20)state.feed=state.feed.slice(-20);
+}
+function spawnPoints(n){
+  var pts=[{x:-9,z:6.5},{x:9,z:6.5},{x:-9,z:-1},{x:9,z:-1},
+    {x:0,z:6.8},{x:-5,z:3},{x:5,z:3},{x:0,z:-2}];
+  return pts.slice(0,Math.max(n,1));
+}
+function startRound(state,players,now){
+  var list=sortedPlayers(players);
+  state.round=(state.round||0)+1;
+  state.found={};state.waiting=[];state.processedTags=[];
+  state.seekStartedAt=0;
+  var seeker=list[state.seekerTurn%list.length];
+  state.seekerTurn=(state.seekerTurn+1)%Math.max(list.length,1);
+  state.seekers=seeker?[seeker.id]:[];
+  state.spawns={};
+  var hiders=list.filter(function(p){return p.id!==(seeker&&seeker.id)});
+  var pts=spawnPoints(hiders.length);
+  hiders.forEach(function(p,i){
+    state.spawns[p.id]={x:pts[i%pts.length].x,z:pts[i%pts.length].z,ry:0}});
+  if(seeker)state.spawns[seeker.id]={x:0,z:7.8,ry:Math.PI};
+  state.phase="paint";
+  state.phaseEndsAt=now+state.settings.paintMs;
+  feedPush(state,"🎨 Round "+state.round+" — paint yourselves!");
+  return state;
+}
+function aliveHiders(state,players){
+  return sortedPlayers(players).filter(function(p){
+    return roleOf(state,p.id)==="hider"});
+}
+function endRound(state,players,now,reason){
+  var seekDur=state.seekStartedAt?
+    Math.max(0,(now-state.seekStartedAt)/1000):0;
+  sortedPlayers(players).forEach(function(p){
+    if((state.waiting||[]).indexOf(p.id)>=0)return;
+    if((state.seekers||[]).indexOf(p.id)>=0)return;
+    var f=state.found[p.id];
+    var survived=f&&state.seekStartedAt?
+      Math.max(0,(f.at-state.seekStartedAt)/1000):seekDur;
+    state.scores[p.id]=(state.scores[p.id]||0)+Math.round(survived);
+    if(!f)state.scores[p.id]+=50; /* survived the round! */
+  });
+  state.phase="roundEnd";
+  state.phaseEndsAt=now+9000;
+  feedPush(state,reason||"⏰ Round over!");
+  return state;
+}
+/* validate + apply a tag event from a seeker. Returns true if applied. */
+function processTag(state,players,ev,now){
+  if(!ev||!ev.id)return false;
+  if((state.processedTags||[]).indexOf(ev.id)>=0)return false;
+  state.processedTags.push(ev.id);
+  if(state.processedTags.length>60)
+    state.processedTags=state.processedTags.slice(-60);
+  if(state.phase!=="seek")return false;
+  if(roleOf(state,ev.by)!=="seeker")return false;
+  if(roleOf(state,ev.target)!=="hider")return false;
+  var seeker=players[ev.by],target=players[ev.target];
+  if(!seeker||!target)return false;
+  /* generous range (kid + latency friendly), but not across the map */
+  if(dist2d(seeker.x,seeker.z,target.x,target.z)>8)return false;
+  state.found[ev.target]={by:ev.by,at:now};
+  state.scores[ev.by]=(state.scores[ev.by]||0)+50;
+  feedPush(state,"🎉 "+seeker.name+" found "+target.name+"!");
+  return true;
+}
+/* host-only state machine step. Returns true if state changed. */
+function hostTick(state,players,now){
+  if(!state)return false;
+  var changed=false;
+  /* tags queued in seeker docs */
+  sortedPlayers(players).forEach(function(p){
+    if(p.tagEvent&&processTag(state,players,p.tagEvent,now))changed=true;
+    else if(p.tagEvent&&(state.processedTags||[]).indexOf(p.tagEvent.id)<0){
+      state.processedTags.push(p.tagEvent.id);changed=true}
+  });
+  /* hiders who vanished (closed tab) count as found so rounds end */
+  if(state.phase==="seek"){
+    aliveHiders(state,players).forEach(function(p){
+      if(now-(p.lastSeen||0)>20000&&!p.bot){
+        state.found[p.id]={by:"👋",at:now};
+        feedPush(state,"👋 "+p.name+" left the game");
+        changed=true;
+      }});
+  }
+  if(state.phase==="paint"&&now>=state.phaseEndsAt){
+    state.phase="hide";state.phaseEndsAt=now+state.settings.hideMs;
+    feedPush(state,"🙈 Hide! Find a spot and freeze!");
+    changed=true;
+  }else if(state.phase==="hide"&&now>=state.phaseEndsAt){
+    state.phase="seek";state.phaseEndsAt=now+state.settings.seekMs;
+    state.seekStartedAt=now;
+    feedPush(state,"🔍 Seekers, GO! Find them!");
+    changed=true;
+  }else if(state.phase==="seek"){
+    var alive=aliveHiders(state,players);
+    if(alive.length===0){
+      endRound(state,players,now,"🎉 Everyone was found!");
+      changed=true;
+    }else if(now>=state.phaseEndsAt){
+      endRound(state,players,now,
+        "⏰ Time! "+alive.length+" hider(s) survived! 🦎");
+      changed=true;
+    }
+  }else if(state.phase==="roundEnd"&&now>=state.phaseEndsAt){
+    if(state.round>=state.settings.rounds){
+      state.phase="finished";state.phaseEndsAt=0;
+      feedPush(state,"🏆 Game over!");
+    }else{
+      startRound(state,players,now);
+    }
+    changed=true;
+  }
+  return changed;
+}
+
+function createClient(me,opts){
+  opts=opts||{};
+  var C={me:me,roomCode:null,state:null,players:{},
+    lastStateVersion:-1,bots:{}, /* botId -> ai state (host only) */
+    fetchFn:opts.fetchFn||(typeof fetch!=="undefined"?fetch:null)};
+  function roomBase(){
+    return FB_BASE+"/rooms/CAMO-"+encodeURIComponent(C.roomCode)+"/profiles";
+  }
+  function req(method,path,body){
+    return C.fetchFn(path+(path.indexOf("?")>=0?"&":"?")+"key="+FB_KEY,{
+      method:method,headers:{"Content-Type":"application/json"},
+      body:body?JSON.stringify(body):undefined
+    }).then(function(r){
+      if(r.status===404)return null;
+      if(!r.ok)throw new Error("fs "+r.status);
+      return r.json();
+    });
+  }
+  C.pushDoc=function(doc){
+    doc.version=(doc.version||0)+1;
+    return req("PATCH",roomBase()+"/"+encodeURIComponent(doc.id),
+      fsDoc(doc,"camo-player-v1"));
+  };
+  C.pushState=function(){
+    if(!C.state)return Promise.resolve();
+    C.state.version=(C.state.version||0)+1;
+    C.lastStateVersion=C.state.version;
+    C.state.updatedAt=Date.now();C.state.updatedBy=C.me.id;
+    return req("PATCH",roomBase()+"/state",fsDoc(C.state,"camo-state-v1"));
+  };
+  C.pullAll=function(){
+    return req("GET",roomBase()+"?pageSize=50").then(function(j){
+      if(!j||!j.documents)return {state:null,players:{}};
+      var players={},st=null;
+      j.documents.forEach(function(d){
+        var id=d.name.split("/").pop();
+        var obj=fsParse(d);
+        if(!obj)return;
+        if(id==="state")st=obj; else players[obj.id||id]=obj;
+      });
+      /* accept newer state; host's own copy wins ties */
+      if(st&&(st.version>C.lastStateVersion||
+          (C.state&&st.hostId===C.me.id&&st.version>=C.lastStateVersion)||
+          !C.state)){
+        if(!C.state||st.version>=C.lastStateVersion){
+          C.state=st;C.lastStateVersion=st.version;
+        }
+      }
+      /* merge players: keep freshest per id */
+      Object.keys(players).forEach(function(id){
+        var old=C.players[id];
+        if(!old||(players[id].version||0)>=(old.version||0)||
+           id!==C.me.id)
+          C.players[id]=players[id];
+      });
+      C.maybeClaimHost();
+      return {state:C.state,players:C.players};
+    });
+  };
+  C.isHost=function(){return C.state&&C.state.hostId===C.me.id};
+  C.maybeClaimHost=function(){
+    if(!C.state||C.isHost())return false;
+    var now=Date.now();
+    var hostDoc=C.players[C.state.hostId];
+    if(hostDoc&&now-(hostDoc.lastSeen||0)<9000)return false;
+    var humans=sortedPlayers(C.players).filter(function(p){
+      return !p.bot&&(p.id===C.me.id||now-(p.lastSeen||0)<9000)});
+    if(!humans.length||humans[0].id!==C.me.id)return false;
+    C.state.hostId=C.me.id;
+    feedPush(C.state,"👑 "+C.me.name+" is the new host");
+    C.adoptBots();
+    C.pushState().catch(function(){});
+    return true;
+  };
+  C.adoptBots=function(){
+    Object.keys(C.players).forEach(function(id){
+      var p=C.players[id];
+      if(p.bot&&!p.left&&!C.bots[id])C.bots[id]=newBotAI(p);
+    });
+  };
+  C.createRoom=function(code,settings){
+    C.roomCode=code;
+    C.state=newState(C.me.id,settings);
+    C.players[C.me.id]=C.myDoc();
+    return C.pushDoc(C.players[C.me.id])
+      .then(function(){return C.pushState()})
+      .then(function(){return C.state});
+  };
+  C.joinRoom=function(code){
+    C.roomCode=code;
+    return C.pullAll().then(function(r){
+      if(!r.state)throw new Error("no-room");
+      var existing=C.players[C.me.id];
+      var doc=C.myDoc();
+      if(existing){ /* rejoin: keep score spot/paint/pos */
+        doc.joinedAt=existing.joinedAt;
+        doc.paint=existing.paint||doc.paint;
+        doc.x=existing.x;doc.z=existing.z;doc.pose=existing.pose||"stand";
+      }
+      C.players[C.me.id]=doc;
+      /* joining mid-round: watch this round, play next */
+      if(C.state.phase!=="lobby"&&C.state.phase!=="finished"&&
+         !existing&&C.state.waiting.indexOf(C.me.id)<0){
+        /* only host edits state; ask via flag on own doc */
+        doc.wantJoin=true;
+      }
+      return C.pushDoc(doc).then(function(){return C.state});
+    });
+  };
+  C.myDoc=function(){
+    var old=C.players[C.me.id]||{};
+    return {id:C.me.id,name:C.me.name,avatar:C.me.avatar,bot:!!C.me.bot,
+      joinedAt:old.joinedAt||Date.now(),lastSeen:Date.now(),
+      x:old.x||0,z:old.z||6,ry:old.ry||0,pose:old.pose||"stand",
+      paint:old.paint||{pat:"solid",c1:"#ffffff",c2:"#43a047"},
+      frozen:!!old.frozen,moving:false,left:false,
+      tagEvent:old.tagEvent||null,version:old.version||0};
+  };
+  C.updateMe=function(fields){
+    var doc=C.players[C.me.id]||C.myDoc();
+    for(var k in fields)doc[k]=fields[k];
+    doc.lastSeen=Date.now();
+    C.players[C.me.id]=doc;
+    return doc;
+  };
+  C.pushMe=function(){return C.pushDoc(C.players[C.me.id])};
+  C.addBot=function(){
+    if(!C.isHost())return null;
+    var used=sortedPlayers(C.players).filter(function(p){return p.bot}).length;
+    if(sortedPlayers(C.players).length>=8)return null;
+    var id="bot"+Math.random().toString(36).slice(2,8);
+    var doc={id:id,name:BOT_NAMES[used%BOT_NAMES.length],
+      avatar:"🤖",bot:true,joinedAt:Date.now()+used,
+      lastSeen:Date.now(),x:0,z:6,ry:0,pose:"stand",
+      paint:{pat:"solid",c1:"#ffffff",c2:"#43a047"},
+      frozen:false,moving:false,left:false,tagEvent:null,version:0};
+    C.players[id]=doc;
+    C.bots[id]=newBotAI(doc);
+    C.pushDoc(doc).catch(function(){});
+    return doc;
+  };
+  C.removeBot=function(id){
+    if(!C.isHost()||!C.players[id])return;
+    C.players[id].left=true;C.players[id].lastSeen=Date.now();
+    delete C.bots[id];
+    C.pushDoc(C.players[id]).catch(function(){});
+  };
+  C.startGame=function(){
+    if(!C.isHost())return false;
+    var list=sortedPlayers(C.players);
+    if(list.length<2)return false;
+    C.state.round=0;C.state.scores={};C.state.seekerTurn=
+      Math.floor(Math.random()*list.length);
+    list.forEach(function(p){C.state.scores[p.id]=0});
+    startRound(C.state,C.players,Date.now());
+    C.pushState().catch(function(){});
+    return true;
+  };
+  C.sendTag=function(targetId){
+    var doc=C.updateMe({tagEvent:{id:uid(),by:C.me.id,
+      target:targetId,at:Date.now()}});
+    return C.pushDoc(doc);
+  };
+  /* host loop step: state machine + bots. dt seconds. */
+  C.hostStep=function(dt,now){
+    if(!C.isHost())return;
+    now=now||Date.now();
+    /* admit mid-round joiners to waiting list */
+    var changed=false;
+    sortedPlayers(C.players).forEach(function(p){
+      if(p.wantJoin&&C.state.phase!=="lobby"&&
+         C.state.waiting.indexOf(p.id)<0&&
+         (C.state.seekers||[]).indexOf(p.id)<0&&
+         !(C.state.found&&C.state.found[p.id])){
+        C.state.waiting.push(p.id);changed=true;
+      }
+    });
+    if(hostTick(C.state,C.players,now))changed=true;
+    C.adoptBots();
+    Object.keys(C.bots).forEach(function(id){
+      var doc=C.players[id];
+      if(!doc||doc.left){delete C.bots[id];return}
+      if(stepBot(C,doc,C.bots[id],dt,now)){
+        doc.lastSeen=now;
+        C.pushDoc(doc).catch(function(){});
+      }
+    });
+    if(changed)C.pushState().catch(function(){});
+  };
+  return C;
+}
+
+/* ---------------- bots (gentle!) ---------------- */
+function newBotAI(doc){
+  return {spot:null,wp:null,scanAt:0,chaseId:null,thinkAt:0,
+    speed:2.1+Math.random()*0.5,paintedForRound:-1,spawnedForRound:-1,
+    path:null,pathIdx:0,pathTarget:"",repathAt:0};
+}
+function botPaintForSpot(spot){
+  /* good but not perfect: slight color wobble so kids can spot them */
+  var wob=0.92+Math.random()*0.16;
+  var c1=shade(spot.c,wob);
+  var pat=spot.p==="checkers"||spot.p==="dots"?"spots":
+          (spot.p==="stripes"?"stripes":"solid");
+  return {pat:pat,c1:c1,c2:shade(spot.c,0.75)};
+}
+function stepBot(C,doc,ai,dt,now){
+  var state=C.state;if(!state)return false;
+  var mapKey=state.settings.map;
+  var role=roleOf(state,doc.id);
+  var dirty=false;
+  /* teleport to spawn at round start */
+  if(state.phase==="paint"&&ai.spawnedForRound!==state.round){
+    ai.spawnedForRound=state.round;ai.spot=null;ai.chaseId=null;
+    var sp=state.spawns[doc.id];
+    if(sp){doc.x=sp.x;doc.z=sp.z;doc.ry=sp.ry;doc.pose="stand";
+      doc.paint={pat:"solid",c1:"#ffffff",c2:"#43a047"};dirty=true}
+  }
+  function moveToward(tx,tz,speed){
+    var dx=tx-doc.x,dz=tz-doc.z,d=Math.sqrt(dx*dx+dz*dz);
+    if(d<0.25){doc.moving=false;return true}
+    var step=Math.min(d,speed*dt);
+    var np=moveCollide(mapKey,doc.x,doc.z,dx/d*step,dz/d*step,0.42);
+    doc.x=Math.round(np.x*100)/100;doc.z=Math.round(np.z*100)/100;
+    doc.ry=Math.atan2(dx,dz);doc.moving=true;dirty=true;
+    return d<0.6;
+  }
+  function moveAlongPath(tx,tz,speed){
+    var key=Math.round(tx*2)+","+Math.round(tz*2);
+    if(ai.pathTarget!==key||!ai.path||now>ai.repathAt){
+      ai.path=findPath(mapKey,doc.x,doc.z,tx,tz);
+      ai.pathIdx=0;ai.pathTarget=key;ai.repathAt=now+4000;
+    }
+    while(ai.pathIdx<ai.path.length-1&&
+        dist2d(doc.x,doc.z,ai.path[ai.pathIdx].x,ai.path[ai.pathIdx].z)<0.55)
+      ai.pathIdx++;
+    var pt=ai.path[Math.min(ai.pathIdx,ai.path.length-1)];
+    var arrived=moveToward(pt.x,pt.z,speed);
+    if(arrived&&ai.pathIdx<ai.path.length-1){ai.pathIdx++;return false}
+    return dist2d(doc.x,doc.z,tx,tz)<0.6;
+  }
+  if(state.phase==="paint"||state.phase==="hide"){
+    if(role==="hider"){
+      if(!ai.spot){
+        var spots=MAPS[mapKey].spots.slice();
+        /* prefer unclaimed spots */
+        var taken={};
+        Object.keys(C.bots).forEach(function(id){
+          if(id!==doc.id&&C.bots[id].spot)
+            taken[C.bots[id].spot.x+","+C.bots[id].spot.z]=1});
+        var free=spots.filter(function(s){return !taken[s.x+","+s.z]});
+        var pool=(free.length?free:spots).slice().sort(function(a,b){
+          return dist2d(doc.x,doc.z,a.x,a.z)-dist2d(doc.x,doc.z,b.x,b.z)});
+        pool=pool.slice(0,4);
+        ai.spot=pool[Math.floor(Math.random()*pool.length)];
+      }
+      /* paint as soon as hiding starts (even en route) */
+      if(ai.paintedForRound!==state.round){
+        ai.paintedForRound=state.round;
+        doc.paint=botPaintForSpot(ai.spot);dirty=true;
+      }
+      if(moveAlongPath(ai.spot.x,ai.spot.z,ai.speed+1.3)){
+        doc.ry=ai.spot.ry;doc.pose=ai.spot.pose;doc.frozen=true;
+        doc.moving=false;dirty=true;
+      }
+    }else{doc.moving=false}
+    return dirty;
+  }
+  if(state.phase!=="seek"){doc.moving=false;return dirty}
+  if(role==="hider"){ /* frozen, hoping */
+    doc.moving=false;
+    if(!doc.frozen){doc.frozen=true;
+      if(ai.spot)doc.pose=ai.spot.pose;dirty=true}
+    return dirty}
+  if(role!=="seeker"){doc.moving=false;return dirty}
+  /* seeker bot: wander waypoints, scan for hiders */
+  var hiders=aliveHiders(state,C.players);
+  if(ai.chaseId&&roleOf(state,ai.chaseId)!=="hider")ai.chaseId=null;
+  if(now>=ai.scanAt){
+    ai.scanAt=now+500;
+    for(var i=0;i<hiders.length;i++){
+      var h=hiders[i];
+      var d=dist2d(doc.x,doc.z,h.x,h.z);
+      var facing=false;
+      if(d>0.01){
+        var dot=((h.x-doc.x)/d)*Math.sin(doc.ry)+
+                ((h.z-doc.z)/d)*Math.cos(doc.ry);
+        facing=dot>0.15;
+      }
+      var blend=blendScore(mapKey,h.x,h.z,h.paint,h.pose).score;
+      var chance=spotChance({dist:d,blend:blend,moving:!!h.moving,
+        pose:h.pose,los:losClear(mapKey,doc.x,doc.z,h.x,h.z),
+        facing:facing});
+      if(Math.random()<chance){ai.chaseId=h.id;break}
+    }
+  }
+  if(ai.chaseId){
+    var t=C.players[ai.chaseId];
+    if(t){
+      moveAlongPath(t.x,t.z,ai.speed+1.0);
+      if(dist2d(doc.x,doc.z,t.x,t.z)<2.4){
+        doc.tagEvent={id:uid(),by:doc.id,target:t.id,at:now};
+        ai.chaseId=null;dirty=true;
+      }
+      return dirty;
+    }
+  }
+  if(!ai.wp||moveAlongPath(ai.wp.x,ai.wp.z,ai.speed)){
+    var pts=waypoints(mapKey);
+    ai.wp=pts[Math.floor(Math.random()*pts.length)];
+  }
+  return dirty;
+}
+
+/* ---------------- 3D scene (browser only) ---------------- */
+var texCache={};
+function patternTexture(c1,c2,pat){
+  var key=c1+"|"+c2+"|"+pat;
+  if(texCache[key])return texCache[key];
+  var cv=document.createElement("canvas");cv.width=cv.height=256;
+  var g=cv.getContext("2d");
+  g.fillStyle=c1;g.fillRect(0,0,256,256);
+  g.fillStyle=c2||shade(c1,0.72);
+  if(pat==="stripes"){for(var i=0;i<8;i+=2)g.fillRect(i*32,0,32,256)}
+  else if(pat==="checkers"){for(var x=0;x<8;x++)for(var y=0;y<8;y++)
+    if((x+y)%2===0)g.fillRect(x*32,y*32,32,32)}
+  else if(pat==="dots"||pat==="spots"){
+    var seed=7;function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
+    for(var s=0;s<46;s++){g.beginPath();
+      g.arc(rnd()*256,rnd()*256,7+rnd()*15,0,7);g.fill()}
+  }
+  else if(pat==="duo"){g.fillRect(0,128,256,128)}
+  var tex=new THREE.CanvasTexture(cv);
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+  texCache[key]=tex;
+  return tex;
+}
+function paintTexture(paint){
+  return patternTexture(paint.c1,paint.c2,paint.pat);
+}
+function mat(c,pat,rx,ry){
+  var t=patternTexture(c,shade(c,0.72),pat||"solid");
+  if(rx||ry){t=t.clone();t.needsUpdate=true;t.repeat.set(rx||1,ry||1)}
+  return new THREE.MeshLambertMaterial({map:t});
+}
+function box(w,h,d,c,pat,x,y,z){
+  var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c,pat));
+  m.position.set(x||0,y||0,z||0);m.castShadow=true;m.receiveShadow=true;
+  return m;
+}
+function buildProp(p){
+  var g=new THREE.Group();
+  var c=p.c,dark=shade(c,0.75),light=mixHex(c,"#ffffff",0.35);
+  if(p.t==="sofa"){
+    var horiz=p.w>=p.d;
+    var base=box(p.w,0.55,p.d,c,"solid",0,0.35,0);
+    g.add(base);
+    if(horiz){
+      g.add(box(p.w,0.85,0.35,dark,"solid",0,0.85,-p.d/2+0.18));
+      g.add(box(0.4,0.75,p.d,dark,"solid",-p.w/2+0.2,0.65,0));
+      g.add(box(0.4,0.75,p.d,dark,"solid",p.w/2-0.2,0.65,0));
+      g.add(box(p.w*0.42,0.22,p.d*0.7,light,"solid",-p.w*0.23,0.68,0.1));
+      g.add(box(p.w*0.42,0.22,p.d*0.7,light,"solid",p.w*0.23,0.68,0.1));
+    }else{
+      g.add(box(0.35,0.85,p.d,dark,"solid",-p.w/2+0.18,0.85,0));
+      g.add(box(p.w,0.75,0.4,dark,"solid",0,0.65,-p.d/2+0.2));
+      g.add(box(p.w,0.75,0.4,dark,"solid",0,0.65,p.d/2-0.2));
+    }
+  }else if(p.t==="table"){
+    g.add(box(p.w,0.12,p.d,c,p.p,0,p.h-0.06,0));
+    [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(s){
+      g.add(box(0.12,p.h,0.12,dark,"solid",
+        s[0]*(p.w/2-0.15),p.h/2,s[1]*(p.d/2-0.15)))});
+  }else if(p.t==="shelf"){
+    g.add(box(p.w,p.h,p.d,dark,"solid",0,p.h/2,0));
+    var cols=["#e53935","#fdd835","#43a047","#1e88e5","#ec407a","#fb8c00"];
+    for(var sh=0;sh<3;sh++)for(var b=0;b<7;b++){
+      var horiz2=p.d>p.w;
+      var bx=horiz2?0:(-p.w/2+0.35+b*(p.w-0.7)/6);
+      var bz=horiz2?(-p.d/2+0.4+b*(p.d-0.8)/6):0;
+      var book=box(horiz2?p.w*0.7:0.24,0.55,horiz2?0.24:p.d*0.7,
+        cols[(sh*7+b)%6],"solid",bx,0.55+sh*0.72,bz);
+      g.add(book);
+    }
+  }else if(p.t==="tree"){
+    var trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.3,1.6,8),
+      mat("#6d4c41","solid"));
+    trunk.position.y=0.8;trunk.castShadow=true;g.add(trunk);
+    [[0,2.5,0,1.25],[0.6,2.0,0.3,0.9],[-0.6,2.1,-0.2,0.95]].forEach(function(s){
+      var ball=new THREE.Mesh(new THREE.SphereGeometry(s[3],14,12),
+        mat(c,"spots"));
+      ball.position.set(s[0],s[1],s[2]);ball.castShadow=true;g.add(ball);
+    });
+  }else if(p.t==="hedge"){
+    g.add(box(p.w,p.h,p.d,c,"spots",0,p.h/2,0));
+    g.add(box(p.w*0.96,0.3,p.d*0.96,mixHex(c,"#ffffff",0.18),"spots",
+      0,p.h+0.08,0));
+  }else if(p.t==="flowers"){
+    g.add(box(p.w,0.35,p.d,"#5d4037","solid",0,0.18,0));
+    var seed=13;function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
+    for(var i=0;i<26;i++){
+      var f=new THREE.Mesh(new THREE.SphereGeometry(0.15,8,8),
+        mat(i%3?c:"#ffffff","solid"));
+      f.position.set((rnd()-0.5)*(p.w-0.4),0.55+rnd()*0.2,
+        (rnd()-0.5)*(p.d-0.4));
+      f.castShadow=true;g.add(f);
+      var stem=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,0.4,5),
+        mat("#2e7d32","solid"));
+      stem.position.set(f.position.x,0.35,f.position.z);g.add(stem);
+    }
+  }else if(p.t==="easel"){
+    g.add(box(p.w,p.h*0.78,0.12,c,p.p,0,p.h*0.58,0));
+    g.add(box(p.w*0.8,p.h*0.6,0.05,"#ffffff","solid",0,p.h*0.58,0.09));
+    g.add(box(p.w*0.55,p.h*0.4,0.06,c,p.p,0,p.h*0.58,0.13));
+    g.add(box(0.12,p.h,0.12,"#8d6e63","solid",-p.w/2+0.15,p.h/2,-0.25));
+    g.add(box(0.12,p.h,0.12,"#8d6e63","solid",p.w/2-0.15,p.h/2,-0.25));
+  }else if(p.t==="bed"){
+    g.add(box(p.w,0.5,p.d,"#8d6e63","solid",0,0.25,0));
+    g.add(box(p.w,0.35,p.d*0.92,c,p.p,0,0.65,0));
+    g.add(box(p.w*0.8,0.22,0.9,"#ffffff","solid",0,0.85,-p.d/2+0.65));
+    g.add(box(p.w,1.1,0.18,dark,"solid",0,0.75,-p.d/2+0.09));
+  }else if(p.t==="tv"){
+    g.add(box(p.w,p.h*0.72,0.16,"#102027","solid",0,p.h*0.62,0));
+    g.add(box(p.w*0.92,p.h*0.6,0.05,"#4fc3f7","dots",0,p.h*0.62,0.1));
+    g.add(box(p.w*0.7,0.4,p.d,c,"solid",0,0.2,0));
+  }else if(p.t==="plant"){
+    var pot=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.32,0.55,10),
+      mat("#bf360c","solid"));
+    pot.position.y=0.28;pot.castShadow=true;g.add(pot);
+    for(var i2=0;i2<6;i2++){
+      var leaf=new THREE.Mesh(new THREE.ConeGeometry(0.22,1.25,7),
+        mat(c,"spots"));
+      var a=i2/6*Math.PI*2;
+      leaf.position.set(Math.cos(a)*0.28,1.05,Math.sin(a)*0.28);
+      leaf.rotation.set(Math.sin(a)*0.5,0,Math.cos(a)*0.5);
+      leaf.castShadow=true;g.add(leaf);
+    }
+  }else if(p.t==="rock"){
+    var rock=new THREE.Mesh(new THREE.DodecahedronGeometry(p.w*0.55,0),
+      mat(c,"solid"));
+    rock.position.y=p.h*0.45;rock.scale.y=0.75;rock.castShadow=true;
+    rock.receiveShadow=true;g.add(rock);
+  }else if(p.t==="bench"){
+    g.add(box(p.w,0.14,p.d,c,p.p,0,0.55,0));
+    g.add(box(p.w,0.5,0.12,dark,"solid",0,0.95,-p.d/2+0.08));
+    g.add(box(0.14,0.55,p.d*0.8,dark,"solid",-p.w/2+0.2,0.27,0));
+    g.add(box(0.14,0.55,p.d*0.8,dark,"solid",p.w/2-0.2,0.27,0));
+  }else if(p.t==="lamp"){
+    var pole=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,1.5,8),
+      mat("#616161","solid"));
+    pole.position.y=0.75;g.add(pole);
+    var shadeM=new THREE.Mesh(new THREE.ConeGeometry(0.5,0.6,12),
+      new THREE.MeshLambertMaterial({color:c,emissive:0x665500}));
+    shadeM.position.y=1.65;g.add(shadeM);
+  }else if(p.t==="rug"||p.t==="pond"){
+    var disc=new THREE.Mesh(new THREE.CylinderGeometry(1,1,0.05,28),
+      mat(c,p.p,3,3));
+    disc.scale.set(p.w/2,1,p.d/2);disc.position.y=0.03;
+    disc.receiveShadow=true;g.add(disc);
+  }else if(p.t==="picture"){
+    var horiz3=p.w>p.d;
+    var frame=box(horiz3?p.w:0.12,p.h,horiz3?0.12:p.d,"#5d4037","solid",
+      0,p.y||1.9,0);
+    var art=box(horiz3?p.w*0.88:0.06,p.h*0.85,horiz3?0.06:p.d*0.88,
+      c,p.p,0,p.y||1.9,0);
+    var off=0.09;
+    if(p.wall==="N")art.position.z+=off;
+    if(p.wall==="S")art.position.z-=off;
+    if(p.wall==="W")art.position.x+=off;
+    if(p.wall==="E")art.position.x-=off;
+    g.add(frame);g.add(art);
+  }else if(p.t==="cyl"){
+    var cyl=new THREE.Mesh(
+      new THREE.CylinderGeometry(p.w/2,p.w/2,p.h,18),mat(c,p.p,4,1));
+    cyl.position.y=p.h/2;cyl.castShadow=true;cyl.receiveShadow=true;
+    g.add(cyl);
+  }else{ /* box and friends */
+    g.add(box(p.w,p.h,p.d,c,p.p,0,p.h/2,0));
+    g.add(box(p.w*1.02,0.1,p.d*1.02,light,"solid",0,p.h+0.03,0));
+  }
+  g.position.set(p.x,0,p.z);
+  return g;
+}
+function buildMapScene(scene,mapKey){
+  var m=MAPS[mapKey];
+  scene.background=new THREE.Color(m.sky);
+  scene.fog=new THREE.Fog(new THREE.Color(m.sky),34,60);
+  var group=new THREE.Group();
+  var floor=new THREE.Mesh(new THREE.PlaneGeometry(ROOM_W,ROOM_D),
+    mat(m.floor,m.floorPat,8,6));
+  floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;group.add(floor);
+  var wallH=m.fence?1.7:3.3;
+  function wall(w,c,x,z,ry){
+    var mesh=new THREE.Mesh(new THREE.BoxGeometry(w,wallH,0.3),
+      m.fence?mat(c,"stripes",10,1):mat(c,"solid"));
+    mesh.position.set(x,wallH/2,z);mesh.rotation.y=ry;
+    mesh.receiveShadow=true;group.add(mesh);
+    if(!m.fence){
+      var trim=new THREE.Mesh(new THREE.BoxGeometry(w,0.35,0.34),
+        mat(shade(c,0.8),"solid"));
+      trim.position.set(x,0.18,z);trim.rotation.y=ry;group.add(trim);
+    }
+  }
+  wall(ROOM_W+0.6,m.walls[0],0,-ROOM_D/2-0.15,0);
+  wall(ROOM_W+0.6,m.walls[1],0,ROOM_D/2+0.15,0);
+  wall(ROOM_D+0.6,m.walls[2],-ROOM_W/2-0.15,0,Math.PI/2);
+  wall(ROOM_D+0.6,m.walls[3],ROOM_W/2+0.15,0,Math.PI/2);
+  m.props.forEach(function(p){group.add(buildProp(p))});
+  scene.add(group);
+  return group;
+}
+/* blob character */
+function nameSprite(text){
+  var cv=document.createElement("canvas");cv.width=256;cv.height=72;
+  var g=cv.getContext("2d");
+  g.fillStyle="rgba(255,255,255,0.92)";
+  g.beginPath();
+  if(g.roundRect)g.roundRect(28,8,200,54,26);else g.rect(28,8,200,54);
+  g.fill();
+  g.fillStyle="#223";g.font="bold 32px system-ui,sans-serif";
+  g.textAlign="center";g.textBaseline="middle";
+  g.fillText(text.slice(0,12),128,37);
+  var sp=new THREE.Sprite(new THREE.SpriteMaterial({
+    map:new THREE.CanvasTexture(cv),depthTest:false,transparent:true}));
+  sp.scale.set(1.5,0.42,1);sp.position.y=2.15;sp.renderOrder=5;
+  return sp;
+}
+function buildCharacter(doc){
+  var g=new THREE.Group();
+  var bodyMat=new THREE.MeshLambertMaterial({
+    map:paintTexture(doc.paint||{pat:"solid",c1:"#ffffff",c2:"#43a047"})});
+  var inner=new THREE.Group();g.add(inner);
+  var body=new THREE.Mesh(new THREE.CapsuleGeometry(0.36,0.55,6,14),bodyMat);
+  body.position.y=0.78;body.castShadow=true;inner.add(body);
+  var head=new THREE.Mesh(new THREE.SphereGeometry(0.31,18,14),bodyMat);
+  head.position.y=1.42;head.castShadow=true;inner.add(head);
+  var eyeMat=new THREE.MeshBasicMaterial({color:0x222222});
+  [-0.11,0.11].forEach(function(ex){
+    var eye=new THREE.Mesh(new THREE.SphereGeometry(0.045,8,8),eyeMat);
+    eye.position.set(ex,1.48,0.28);inner.add(eye);
+  });
+  var smile=new THREE.Mesh(new THREE.TorusGeometry(0.09,0.018,6,14,Math.PI),
+    eyeMat);
+  smile.position.set(0,1.36,0.29);smile.rotation.z=Math.PI;inner.add(smile);
+  var arms=[];
+  [-1,1].forEach(function(s){
+    var arm=new THREE.Mesh(new THREE.CapsuleGeometry(0.11,0.42,4,10),bodyMat);
+    arm.position.set(s*0.46,0.92,0);arm.rotation.z=s*0.35;
+    arm.castShadow=true;inner.add(arm);arms.push(arm);
+    var foot=new THREE.Mesh(new THREE.SphereGeometry(0.15,10,8),bodyMat);
+    foot.position.set(s*0.18,0.1,0.14);foot.scale.set(1,0.6,1.35);
+    inner.add(foot);
+  });
+  /* seeker cap */
+  var cap=new THREE.Group();
+  var capTop=new THREE.Mesh(new THREE.SphereGeometry(0.33,16,10,0,Math.PI*2,0,Math.PI/2),
+    new THREE.MeshLambertMaterial({color:0xfb8c00}));
+  capTop.position.y=1.52;cap.add(capTop);
+  var brim=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.34,0.05,14),
+    new THREE.MeshLambertMaterial({color:0xe65100}));
+  brim.position.set(0,1.54,0.3);brim.scale.set(1,1,0.75);cap.add(brim);
+  cap.visible=false;inner.add(cap);
+  var label=nameSprite((doc.avatar||"")+" "+doc.name);
+  g.add(label);
+  g.userData={inner:inner,bodyMat:bodyMat,cap:cap,label:label,arms:arms,
+    paintKey:"",foundSpin:0};
+  return g;
+}
+function applyPaint(charObj,paint){
+  var key=paint.pat+"|"+paint.c1+"|"+paint.c2;
+  if(charObj.userData.paintKey===key)return;
+  charObj.userData.paintKey=key;
+  charObj.userData.bodyMat.map=paintTexture(paint);
+  charObj.userData.bodyMat.needsUpdate=true;
+}
+function applyPose(charObj,pose,moving,t,frozen){
+  var inner=charObj.userData.inner;
+  var sway=(!moving&&!frozen)?Math.sin(t*2.2)*0.015:0;
+  var bob=moving?Math.abs(Math.sin(t*9))*0.09:0;
+  if(pose==="crouch"){
+    inner.scale.set(1.08,0.66,1.08);inner.rotation.x=0.25;
+    inner.position.y=bob*0.5+sway;
+  }else if(pose==="lie"){
+    inner.scale.set(1,1,1);inner.rotation.x=-Math.PI/2+0.12;
+    inner.position.y=0.38;inner.position.z=0.55;
+  }else{
+    inner.scale.set(1,1,1);inner.rotation.x=moving?0.12:sway;
+    inner.position.y=bob+sway;inner.position.z=0;
+  }
+  if(pose!=="lie")inner.position.z=0;
+  var arms=charObj.userData.arms;
+  if(moving&&pose==="stand"){
+    arms[0].rotation.x=Math.sin(t*9)*0.7;
+    arms[1].rotation.x=-Math.sin(t*9)*0.7;
+  }else{arms[0].rotation.x=0;arms[1].rotation.x=0}
+}
+
+/* ---------------- browser app ---------------- */
+var client=null, myName="", myAvatar="🦎";
+var renderer=null,scene=null,camera=null,mapGroup=null,curMapKey=null;
+var chars={}; /* id -> {obj,rx,rz,rry} render interpolation */
+var me3={x:0,z:6,ry:0,pose:"stand",frozen:false,moving:false,
+  paint:{pat:"solid",c1:"#ffffff",c2:"#43a047"}};
+var camYaw=Math.PI,camPitch=0.42,camDist=7.5,lastDragAt=0;
+var keys={},joyVec={x:0,y:0},dizzyUntil=0,paintOpen=false;
+var lastRoundSeen=-1,lastPhaseSeen="",feedSeen=0,lastPushAt=0,meDirty=true;
+var lobbySig="",hudBuilt=false,blindShown=false,myFoundSeen=false;
+var raycaster=null;
+
+function saveLocal(){try{
+  localStorage.setItem("camo-me",JSON.stringify(
+    {id:client?client.me.id:uid(),name:myName,avatar:myAvatar}));
+  if(client&&client.roomCode)localStorage.setItem("camo-room",client.roomCode);
+}catch(e){}}
+function loadLocal(){try{
+  var m=JSON.parse(localStorage.getItem("camo-me")||"null");
+  if(m){myName=m.name||"";myAvatar=m.avatar||"🦎";return m}
+}catch(e){} return null}
+function joinURL(code){
+  return location.origin+location.pathname+"?room="+code;
+}
+function confettiBurst(){
+  var box=$("#confetti");if(!box)return;
+  box.classList.remove("hidden");box.innerHTML="";
+  var cols=["#e53935","#fdd835","#43a047","#1e88e5","#ec407a","#fb8c00"];
+  for(var i=0;i<70;i++){
+    var el=document.createElement("i");
+    el.style.left=Math.random()*100+"vw";
+    el.style.background=cols[i%cols.length];
+    el.style.animationDuration=(1.6+Math.random()*1.6)+"s";
+    el.style.animationDelay=(Math.random()*0.4)+"s";
+    box.appendChild(el);
+  }
+  setTimeout(function(){box.classList.add("hidden")},3800);
+}
+function toast(text){
+  var t=$("#toast");if(!t)return;
+  t.textContent=text;t.style.opacity=1;
+  clearTimeout(t._h);t._h=setTimeout(function(){t.style.opacity=0},2400);
+}
+
+/* ----- home / lobby screens ----- */
+function showHome(msg){
+  hudBuilt=false;
+  var saved=loadLocal();
+  var params=new URLSearchParams(location.search);
+  var preCode=(params.get("room")||"").toUpperCase();
+  var savedRoom="";try{savedRoom=localStorage.getItem("camo-room")||""}catch(e){}
+  $("#app").innerHTML=
+  '<div class="screen"><h1 class="logo">🦎 Camo<br>Chameleon</h1>'+
+  '<p class="sub">🎨 Paint yourself • 🙈 Hide • 🔍 Seek!</p>'+
+  '<div class="card"><h2>👋 Who are you?</h2><div class="chips">'+
+  NAME_CHIPS.map(function(n){
+    return '<button class="chip'+(myName===n?" sel":"")+
+      '" data-name="'+n+'">'+n+'</button>'}).join("")+
+  '</div><input type="text" class="namein" id="customname" maxlength="12" '+
+  'placeholder="…or type your name" value="'+
+  esc(NAME_CHIPS.indexOf(myName)>=0?"":myName)+'">'+
+  '<div class="avatars">'+AVATARS.map(function(a){
+    return '<button class="av'+(myAvatar===a?" sel":"")+
+      '" data-av="'+a+'">'+a+'</button>'}).join("")+'</div></div>'+
+  '<div class="card"><button class="bigbtn" id="create">🎮 Make a game</button>'+
+  '<p class="small">— or join with a code —</p>'+
+  '<input type="text" id="joincode" maxlength="5" placeholder="CODE" value="'+
+  esc(preCode)+'">'+
+  '<button class="bigbtn orange" id="join">🚪 Join game</button>'+
+  (savedRoom&&!preCode?'<button class="bigbtn blue" id="rejoin">↩️ Back to game '+
+    esc(savedRoom)+'</button>':"")+
+  (msg?'<p class="small" style="color:#c62828">'+esc(msg)+'</p>':"")+
+  '</div><button class="linkbtn" id="howto">❓ How to play</button></div>';
+  document.querySelectorAll("[data-name]").forEach(function(b){
+    b.onclick=function(){myName=b.dataset.name;$("#customname").value="";
+      showHome()}});
+  document.querySelectorAll("[data-av]").forEach(function(b){
+    b.onclick=function(){myAvatar=b.dataset.av;showHome()}});
+  $("#customname").oninput=function(e){myName=e.target.value.trim()};
+  $("#create").onclick=function(){startClient();createFlow()};
+  $("#join").onclick=function(){startClient();
+    joinFlow($("#joincode").value.trim().toUpperCase())};
+  var rj=$("#rejoin");
+  if(rj)rj.onclick=function(){startClient();joinFlow(savedRoom)};
+  $("#howto").onclick=showHowTo;
+}
+function showHowTo(){
+  $("#app").innerHTML='<div class="screen"><h1 class="logo">❓ How to play</h1>'+
+  '<div class="card howto">'+
+  '🎨 <b>Paint!</b> Hiders paint their body to match the room. '+
+  'Tap <b>✨ Match!</b> and we pick the colors for you!<br><br>'+
+  '🙈 <b>Hide!</b> Stand by a wall or sofa, pick a pose '+
+  '(🧍 stand, 🧎 crouch, 🛌 lie), and freeze. '+
+  '🦎 means invisible, 😱 means easy to see!<br><br>'+
+  '🔍 <b>Seek!</b> The seeker runs around and taps the big '+
+  '<b>👉 TAG!</b> button when close. Caught? You become a seeker too! 🦠<br><br>'+
+  '🕹️ Move with the big joystick (or WASD keys). '+
+  'Drag the screen to look around.<br><br>'+
+  '🏆 Hide longer = more points. Find someone = +50!</div>'+
+  '<button class="bigbtn" style="max-width:460px" id="back">👍 Got it!</button></div>';
+  $("#back").onclick=function(){client&&client.state?showLobby(true):showHome()};
+}
+function startClient(){
+  if(!myName)myName="Player";
+  var saved=loadLocal();
+  var id=(saved&&saved.name===myName)?saved.id:uid();
+  client=createClient({id:id,name:myName,avatar:myAvatar});
+  saveLocal();
+}
+function genCode(){
+  var chars="ABCDEFGHJKMNPQRSTUVWXYZ23456789",c="";
+  for(var i=0;i<5;i++)c+=chars[Math.floor(Math.random()*chars.length)];
+  return c;
+}
+function createFlow(){
+  var code=genCode();
+  client.roomCode=code;
+  client.pullAll().then(function(r){
+    if(r.state)return createFlow(); /* collision, try another */
+    return client.createRoom(code).then(function(){
+      saveLocal();enterRoom();
+    });
+  }).catch(function(){showHome("😢 Could not connect. Check Wi-Fi!")});
+}
+function joinFlow(code){
+  if(!code||code.length<4){showHome("Type the 5-letter code!");return}
+  client.joinRoom(code).then(function(){
+    saveLocal();enterRoom();
+  }).catch(function(e){
+    showHome(e.message==="no-room"?"😢 No game with that code!":
+      "😢 Could not connect. Check Wi-Fi!");
+  });
+}
+function enterRoom(){
+  lobbySig="";lastRoundSeen=-1;lastPhaseSeen="";feedSeen=0;
+  var mydoc=client.players[client.me.id];
+  if(mydoc){ /* rejoin: restore paint/pose/pos so heartbeat keeps them */
+    if(mydoc.paint)me3.paint=mydoc.paint;
+    if(mydoc.pose)me3.pose=mydoc.pose;
+    if(typeof mydoc.x==="number"){me3.x=mydoc.x;me3.z=mydoc.z}
+    if(typeof mydoc.ry==="number")me3.ry=mydoc.ry;
+  }
+  initThree();
+  startLoops();
+  showLobby(true);
+}
+function settingsSig(){
+  if(!client||!client.state)return "";
+  var s=client.state;
+  return [s.phase,s.hostId,JSON.stringify(s.settings),
+    sortedPlayers(client.players).map(function(p){
+      return p.id+p.name+(p.bot?"b":"")}).join(",")].join("|");
+}
+function showLobby(force){
+  if(!client||!client.state)return;
+  var sig=settingsSig();
+  if(!force&&sig===lobbySig)return;
+  lobbySig=sig;hudBuilt=false;
+  var s=client.state,set=s.settings,host=client.isHost();
+  var list=sortedPlayers(client.players);
+  function pickRow(key,options){
+    return '<div class="pickrow">'+options.map(function(o){
+      return '<button class="pick'+(set[key]===o.v?" sel":"")+
+        '" data-set="'+key+'" data-val="'+o.v+'" '+(host?"":"disabled")+
+        '><span class="emo">'+o.emo+'</span>'+o.label+'</button>'}).join("")+
+      '</div>';
+  }
+  $("#app").innerHTML='<div class="screen">'+
+  '<h1 class="logo">🦎 Game Lobby</h1>'+
+  '<div class="card"><p class="small">Tell your family this code:</p>'+
+  '<div class="code">'+esc(client.roomCode)+'</div>'+
+  '<img class="qr" width="150" height="150" alt="Join QR code" src='+
+  '"https://api.qrserver.com/v1/create-qr-code/?size=150x150&margin=0&data='+
+  encodeURIComponent(joinURL(client.roomCode))+'">'+
+  '<p class="small">📷 Scan, or open the link and type the code</p></div>'+
+  '<div class="card"><h2>👨‍👩‍👧‍👦 Players ('+list.length+')</h2><div class="plist">'+
+  list.map(function(p){
+    return '<div class="prow"><span>'+esc(p.avatar||"🦎")+'</span>'+
+      esc(p.name)+
+      (p.id===s.hostId?'<span class="tag">👑 host</span>':"")+
+      (p.id===client.me.id?'<span class="tag">you</span>':"")+
+      (host&&p.bot?'<button class="chip" data-kick="'+p.id+'">✖</button>':"")+
+      '</div>'}).join("")+'</div>'+
+  (host?'<button class="bigbtn blue" id="addbot">🤖 Add a bot friend</button>':"")+
+  '</div>'+
+  '<div class="card"><h2>🗺️ Where?</h2>'+
+  pickRow("map",MAP_KEYS.map(function(k){
+    return {v:k,emo:MAPS[k].emo,label:MAPS[k].name}}))+
+  '<h2 style="margin-top:14px">🎲 Game type</h2>'+
+  pickRow("mode",[{v:"infection",emo:"🦠",label:"Caught = seeker!"},
+                  {v:"classic",emo:"🏆",label:"Classic"}])+
+  '<h2 style="margin-top:14px">🔁 Rounds</h2>'+
+  pickRow("rounds",[{v:3,emo:"3️⃣",label:"3 rounds"},
+                    {v:5,emo:"5️⃣",label:"5 rounds"}])+
+  '</div>'+
+  (host?'<button class="bigbtn" id="start" style="max-width:460px" '+
+    (list.length<2?"disabled":"")+'>▶️ START!</button>'+
+    (list.length<2?'<p class="small" style="color:#fff">Need 2+ players — add a bot! 🤖</p>':"")
+   :'<p class="sub">⏳ Waiting for the host to start…</p>')+
+  '<button class="linkbtn" id="howto2">❓ How to play</button>'+
+  '<button class="linkbtn" id="leave">🚪 Leave</button></div>';
+  document.querySelectorAll("[data-set]").forEach(function(b){
+    b.onclick=function(){
+      if(!client.isHost())return;
+      var k=b.dataset.set,v=b.dataset.val;
+      client.state.settings[k]=(k==="rounds")?parseInt(v,10):v;
+      lobbySig="";client.pushState().catch(function(){});
+      showLobby(true);
+    }});
+  document.querySelectorAll("[data-kick]").forEach(function(b){
+    b.onclick=function(){client.removeBot(b.dataset.kick);lobbySig=""}});
+  var ab=$("#addbot");if(ab)ab.onclick=function(){client.addBot();lobbySig=""};
+  var st=$("#start");if(st)st.onclick=function(){client.startGame()};
+  $("#howto2").onclick=showHowTo;
+  $("#leave").onclick=leaveRoom;
+}
+function leaveRoom(){
+  if(client){
+    client.updateMe({left:true});
+    client.pushMe().catch(function(){});
+  }
+  try{localStorage.removeItem("camo-room")}catch(e){}
+  client=null;lobbySig="";hudBuilt=false;
+  showHome();
+}
+
+/* ----- game HUD ----- */
+function buildHUD(){
+  hudBuilt=true;
+  $("#app").innerHTML=
+  '<div id="hud"><div id="banner">🦎</div>'+
+  '<div id="timerbar"><div id="timerfill"></div></div>'+
+  '<div id="blend" class="hidden"></div><div id="toast"></div>'+
+  '<div id="joy"><div id="joyknob">🕹️</div></div>'+
+  '<div id="btns">'+
+  '<button class="hbtn tag hidden" id="tagbtn">👉 TAG!</button>'+
+  '<div id="poserow">'+POSES.map(function(p){
+    return '<button class="hbtn" data-pose="'+p+'">'+POSE_EMO[p]+'</button>'
+    }).join("")+'</div>'+
+  '<button class="hbtn paint" id="paintbtn">🎨 Paint</button>'+
+  '<button class="hbtn" id="freezebtn">🧊 Freeze</button>'+
+  '</div></div>'+
+  '<div id="blind" class="hidden"><div class="big">🙈</div>'+
+  '<h2>No peeking!</h2><p id="blindtxt">Hiders are painting…</p></div>'+
+  '<div id="paintpanel" class="hidden"></div>'+
+  '<div id="overlay" class="hidden"></div>';
+  setupJoystick();
+  document.querySelectorAll("[data-pose]").forEach(function(b){
+    b.onclick=function(){me3.pose=b.dataset.pose;meDirty=true;
+      document.querySelectorAll("[data-pose]").forEach(function(x){
+        x.classList.toggle("sel",x.dataset.pose===me3.pose)})}});
+  $("#paintbtn").onclick=function(){togglePaint(true)};
+  $("#freezebtn").onclick=function(){
+    me3.frozen=!me3.frozen;meDirty=true;
+    $("#freezebtn").textContent=me3.frozen?"▶️ Move":"🧊 Freeze";
+    $("#freezebtn").classList.toggle("sel",me3.frozen)};
+  $("#tagbtn").onclick=tryTagButton;
+}
+function togglePaint(open){
+  paintOpen=open;
+  var panel=$("#paintpanel");
+  if(!open){panel.classList.add("hidden");return}
+  var mapKey=client.state.settings.map;
+  var palette=mapPalette(mapKey);
+  function swatches(colors,attr){
+    return '<div class="swatches">'+colors.map(function(c){
+      return '<button class="sw" data-'+attr+'="'+c+
+        '" style="background:'+c+'"></button>'}).join("")+'</div>';
+  }
+  panel.innerHTML='<h3>🎨 Paint yourself!</h3>'+
+  '<button class="bigbtn" id="matchbtn" style="margin:0 0 10px">✨ Match where I stand!</button>'+
+  swatches(palette.concat(BASIC_COLORS),"c1")+
+  '<div class="patrow">'+PATTERNS.map(function(p){
+    return '<button class="pat'+(me3.paint.pat===p?" sel":"")+
+      '" data-pat="'+p+'">'+PAT_EMO[p]+'</button>'}).join("")+'</div>'+
+  '<p class="small">2nd color:</p>'+swatches(BASIC_COLORS,"c2")+
+  '<div class="rowbtns"><button class="bigbtn orange" id="paintdone">👍 Done!</button></div>';
+  panel.classList.remove("hidden");
+  $("#matchbtn").onclick=function(){
+    var back=backdropAt(mapKey,me3.x,me3.z);
+    me3.paint.c1=back.c;
+    me3.paint.c2=shade(back.c,0.72);
+    me3.paint.pat=(back.p==="stripes")?"stripes":
+      ((back.p==="checkers"||back.p==="dots")?"spots":me3.paint.pat);
+    meDirty=true;togglePaint(true);toast("✨ Matched!");
+  };
+  panel.querySelectorAll("[data-c1]").forEach(function(b){
+    b.onclick=function(){me3.paint.c1=b.dataset.c1;meDirty=true}});
+  panel.querySelectorAll("[data-c2]").forEach(function(b){
+    b.onclick=function(){me3.paint.c2=b.dataset.c2;meDirty=true}});
+  panel.querySelectorAll("[data-pat]").forEach(function(b){
+    b.onclick=function(){me3.paint.pat=b.dataset.pat;meDirty=true;
+      togglePaint(true)}});
+  $("#paintdone").onclick=function(){togglePaint(false)};
+}
+function setupJoystick(){
+  var joy=$("#joy"),knob=$("#joyknob"),active=null;
+  function setKnob(dx,dy){
+    knob.style.transform="translate(calc(-50% + "+dx+"px),calc(-50% + "+dy+"px))";
+  }
+  joy.addEventListener("pointerdown",function(e){
+    active=e.pointerId;joy.setPointerCapture(active);move(e)});
+  joy.addEventListener("pointermove",function(e){
+    if(e.pointerId===active)move(e)});
+  function end(e){if(e.pointerId===active){active=null;
+    joyVec={x:0,y:0};setKnob(0,0)}}
+  joy.addEventListener("pointerup",end);
+  joy.addEventListener("pointercancel",end);
+  function move(e){
+    var r=joy.getBoundingClientRect();
+    var dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
+    var d=Math.sqrt(dx*dx+dy*dy),max=r.width/2-8;
+    if(d>max){dx*=max/d;dy*=max/d}
+    setKnob(dx,dy);
+    joyVec={x:dx/max,y:dy/max};
+    if(Math.abs(joyVec.x)<0.14)joyVec.x=0;
+    if(Math.abs(joyVec.y)<0.14)joyVec.y=0;
+  }
+}
+function nearestHider(maxDist){
+  var best=null,bd=1e9;
+  aliveHiders(client.state,client.players).forEach(function(p){
+    var d=dist2d(me3.x,me3.z,p.x,p.z);
+    if(d<bd){bd=d;best=p}
+  });
+  return (best&&bd<=maxDist)?{p:best,d:bd}:null;
+}
+function doTag(targetId){
+  client.sendTag(targetId).catch(function(){});
+  toast("🎉 Gotcha!");
+  confettiBurst();
+}
+function tryTagButton(){
+  if(Date.now()<dizzyUntil)return;
+  var hit=nearestHider(4.4);
+  if(hit){
+    var dx=hit.p.x-me3.x,dz=hit.p.z-me3.z;
+    var dot=hit.d<0.01?1:(dx/hit.d)*Math.sin(me3.ry)+(dz/hit.d)*Math.cos(me3.ry);
+    if(dot>-0.25||hit.d<1.8){doTag(hit.p.id);return}
+  }
+  dizzyUntil=Date.now()+1200;
+  toast("😵 Missed! Dizzy…");
+}
+function showScores(finished){
+  var s=client.state;
+  var list=sortedPlayers(client.players).slice().sort(function(a,b){
+    return (s.scores[b.id]||0)-(s.scores[a.id]||0)});
+  var ov=$("#overlay");if(!ov)return;
+  ov.innerHTML='<div class="card"><h2 style="text-align:center;font-size:30px">'+
+  (finished?"🏆 GAME OVER!":"🎉 Round "+s.round+" done!")+'</h2>'+
+  list.map(function(p,i){
+    return '<div class="score"><span>'+(i===0?"👑":(i+1)+".")+'</span>'+
+    esc(p.avatar||"🦎")+" "+esc(p.name)+
+    '<span class="pts">'+(s.scores[p.id]||0)+' ⭐</span></div>'}).join("")+
+  (finished?
+    (client.isHost()?
+      '<button class="bigbtn" id="again">🔁 Play again!</button>'+
+      '<button class="bigbtn blue" id="tolobby">🏠 Back to lobby</button>'
+     :'<p class="small">⏳ Waiting for host…</p>')
+   :'<p class="small">Next round starting… 🔁</p>')+
+  '</div>';
+  ov.classList.remove("hidden");
+  var ag=$("#again");if(ag)ag.onclick=function(){
+    $("#overlay").classList.add("hidden");client.startGame()};
+  var tl=$("#tolobby");if(tl)tl.onclick=function(){
+    client.state.phase="lobby";client.state.round=0;
+    client.pushState().catch(function(){})};
+}
+
+/* ----- three.js setup + main loop ----- */
+function initThree(){
+  if(renderer||typeof THREE==="undefined")return;
+  renderer=new THREE.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.8));
+  renderer.setSize(window.innerWidth,window.innerHeight);
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  $("#gl").appendChild(renderer.domElement);
+  scene=new THREE.Scene();
+  camera=new THREE.PerspectiveCamera(58,
+    window.innerWidth/window.innerHeight,0.1,120);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x88aa66,0.95));
+  var sun=new THREE.DirectionalLight(0xfff2d9,1.15);
+  sun.position.set(14,20,8);sun.castShadow=true;
+  sun.shadow.mapSize.set(1024,1024);
+  sun.shadow.camera.left=-16;sun.shadow.camera.right=16;
+  sun.shadow.camera.top=14;sun.shadow.camera.bottom=-14;
+  scene.add(sun);
+  raycaster=new THREE.Raycaster();
+  window.addEventListener("resize",function(){
+    camera.aspect=window.innerWidth/window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth,window.innerHeight);
+  });
+  setupDragTap(renderer.domElement);
+  requestAnimationFrame(frame);
+}
+function ensureMap(mapKey){
+  if(curMapKey===mapKey&&mapGroup)return;
+  if(mapGroup)scene.remove(mapGroup);
+  mapGroup=buildMapScene(scene,mapKey);
+  curMapKey=mapKey;
+}
+function setupDragTap(el){
+  var down=null;
+  el.addEventListener("pointerdown",function(e){
+    down={x:e.clientX,y:e.clientY,t:Date.now(),id:e.pointerId}});
+  el.addEventListener("pointermove",function(e){
+    if(!down||e.pointerId!==down.id)return;
+    var dx=e.clientX-down.x,dy=e.clientY-down.y;
+    if(Math.abs(dx)+Math.abs(dy)>4){
+      camYaw-=dx*0.008;
+      camPitch=clamp(camPitch+dy*0.005,0.08,1.15);
+      lastDragAt=Date.now();
+      down.x=e.clientX;down.y=e.clientY;down.dragged=true;
+    }});
+  el.addEventListener("pointerup",function(e){
+    if(!down||e.pointerId!==down.id)return;
+    var quick=Date.now()-down.t<350&&!down.dragged;
+    down=null;
+    if(quick)tapTag(e);
+  });
+}
+function tapTag(e){
+  if(!client||!client.state||client.state.phase!=="seek")return;
+  if(roleOf(client.state,client.me.id)!=="seeker")return;
+  if(Date.now()<dizzyUntil)return;
+  var nx=(e.clientX/window.innerWidth)*2-1;
+  var ny=-(e.clientY/window.innerHeight)*2+1;
+  raycaster.setFromCamera(new THREE.Vector2(nx,ny),camera);
+  var objs=[];
+  Object.keys(chars).forEach(function(id){
+    if(id!==client.me.id)objs.push(chars[id].obj)});
+  var hits=raycaster.intersectObjects(objs,true);
+  for(var i=0;i<hits.length;i++){
+    var o=hits[i].object;
+    while(o&&!o.userData.playerId)o=o.parent;
+    if(o&&roleOf(client.state,o.userData.playerId)==="hider"){
+      var p=client.players[o.userData.playerId];
+      if(p&&dist2d(me3.x,me3.z,p.x,p.z)<=7){doTag(p.id);return}
+      toast("🏃 Too far — run closer!");
+      return;
+    }
+  }
+}
+if(typeof window!=="undefined")window.addEventListener("keydown",function(e){
+  keys[e.key.toLowerCase()]=true;
+  if(e.key===" "){e.preventDefault();
+    if(client&&client.state&&roleOf(client.state,client.me.id)==="seeker")
+      tryTagButton()}
+  if(e.key.toLowerCase()==="p"){
+    var i=POSES.indexOf(me3.pose);
+    me3.pose=POSES[(i+1)%POSES.length];meDirty=true}
+});
+if(typeof window!=="undefined")window.addEventListener("keyup",function(e){
+  keys[e.key.toLowerCase()]=false});
+
+var loopsStarted=false,lastFrameT=0,lastPollAt=0,lastHostAt=0,lastHudAt=0;
+function startLoops(){
+  if(loopsStarted)return;loopsStarted=true;
+  setInterval(function(){
+    if(!client||!client.roomCode)return;
+    client.pullAll().then(onSync).catch(function(){});
+  },650);
+  setInterval(function(){
+    if(!client||!client.state)return;
+    var now=Date.now();
+    var dt=Math.min(0.5,(now-(lastHostAt||now))/1000);
+    lastHostAt=now;
+    if(client.isHost())client.hostStep(Math.max(dt,0.05),now);
+    /* push my doc: fast while moving, heartbeat otherwise */
+    if(now-lastPushAt>(me3.moving||meDirty?190:1600)){
+      lastPushAt=now;meDirty=false;
+      client.updateMe({x:Math.round(me3.x*100)/100,
+        z:Math.round(me3.z*100)/100,
+        ry:Math.round(me3.ry*100)/100,pose:me3.pose,
+        paint:me3.paint,frozen:me3.frozen,moving:me3.moving});
+      client.pushMe().catch(function(){});
+    }
+  },200);
+}
+function onSync(){
+  if(!client||!client.state)return;
+  var s=client.state;
+  if(s.phase==="lobby"){showLobby(false);return}
+  if(!hudBuilt)buildHUD();
+  ensureMap(s.settings.map);
+  /* new round: teleport to spawn, reset paint */
+  if(s.round!==lastRoundSeen&&s.phase==="paint"){
+    lastRoundSeen=s.round;myFoundSeen=false;
+    var sp=s.spawns[client.me.id];
+    if(sp){me3.x=sp.x;me3.z=sp.z;me3.ry=sp.ry}
+    me3.pose="stand";me3.frozen=false;
+    me3.paint={pat:"solid",c1:"#ffffff",c2:"#43a047"};
+    camYaw=me3.ry+Math.PI;meDirty=true;
+    Object.keys(chars).forEach(function(id){chars[id].snap=true});
+    if(paintOpen)togglePaint(false);
+    var ov=$("#overlay");if(ov)ov.classList.add("hidden");
+  }
+  if(s.phase!==lastPhaseSeen){
+    lastPhaseSeen=s.phase;
+    if(s.phase==="roundEnd"){showScores(false);confettiBurst()}
+    if(s.phase==="finished"){showScores(true);confettiBurst()}
+    if(s.phase==="seek"){toast("🔍 GO! GO! GO!");
+      if(paintOpen)togglePaint(false)}
+  }
+  /* feed toasts */
+  var feed=s.feed||[];
+  if(feed.length>feedSeen){
+    var last=feed[feed.length-1];
+    if(feedSeen>0||s.phase!=="lobby")toast(last);
+    feedSeen=feed.length;
+  }
+  var myRole=roleOf(s,client.me.id);
+  if(myRole==="found"&&!myFoundSeen){myFoundSeen=true;confettiBurst()}
+  if(myRole==="seeker"&&s.found[client.me.id]&&!myFoundSeen){
+    myFoundSeen=true;toast("🦠 Now YOU seek!");confettiBurst()}
+}
+function myRoleNow(){
+  return client&&client.state?roleOf(client.state,client.me.id):"lobby";
+}
+function canMove(){
+  if(!client||!client.state)return false;
+  var s=client.state,role=myRoleNow();
+  if(Date.now()<dizzyUntil)return false;
+  if(s.phase==="paint"||s.phase==="hide")
+    return role==="hider"||role==="spectator"||role==="found";
+  if(s.phase==="seek")return true;
+  return false;
+}
+function updateMovement(dt){
+  var ix=joyVec.x,iy=joyVec.y;
+  if(keys["a"]||keys["arrowleft"])ix-=1;
+  if(keys["d"]||keys["arrowright"])ix+=1;
+  if(keys["w"]||keys["arrowup"])iy-=1;
+  if(keys["s"]||keys["arrowdown"])iy+=1;
+  var mag=Math.sqrt(ix*ix+iy*iy);
+  me3.moving=false;
+  if(mag<0.12||!canMove()||me3.frozen)return;
+  ix/=Math.max(mag,1);iy/=Math.max(mag,1);
+  /* camera-relative: forward = away from camera */
+  var sin=Math.sin(camYaw),cos=Math.cos(camYaw);
+  var wx=(-sin)*(-iy)+(cos)*(ix);
+  var wz=(-cos)*(-iy)+(-sin)*(ix);
+  var role=myRoleNow();
+  var speed=(role==="seeker")?4.0:3.6;
+  if(role==="spectator"||role==="found")speed=5.2;
+  var mapKey=client.state.settings.map;
+  if(role==="spectator"||role==="found"){
+    me3.x=clamp(me3.x+wx*speed*dt,-ROOM_W/2+0.4,ROOM_W/2-0.4);
+    me3.z=clamp(me3.z+wz*speed*dt,-ROOM_D/2+0.4,ROOM_D/2-0.4);
+  }else{
+    var np=moveCollide(mapKey,me3.x,me3.z,wx*speed*dt,wz*speed*dt,0.42);
+    me3.x=np.x;me3.z=np.z;
+  }
+  me3.ry=Math.atan2(wx,wz);
+  me3.moving=true;meDirty=true;
+  if(me3.pose==="lie")me3.pose="crouch";
+}
+function syncCharacters(t){
+  if(!client)return;
+  var s=client.state;
+  var seen={};
+  sortedPlayers(client.players).forEach(function(p){
+    seen[p.id]=1;
+    var ch=chars[p.id];
+    if(!ch){
+      var obj=buildCharacter(p);
+      obj.userData.playerId=p.id;
+      scene.add(obj);
+      ch=chars[p.id]={obj:obj,rx:p.x,rz:p.z,rry:p.ry||0,snap:true};
+    }
+    var isMe=p.id===client.me.id;
+    var tx=isMe?me3.x:p.x,tz=isMe?me3.z:p.z,try_=isMe?me3.ry:(p.ry||0);
+    if(ch.snap||dist2d(ch.rx,ch.rz,tx,tz)>6){
+      ch.rx=tx;ch.rz=tz;ch.rry=try_;ch.snap=false;
+    }else{
+      var k=isMe?1:0.35; /* interpolation for remote players */
+      ch.rx=lerp(ch.rx,tx,k);ch.rz=lerp(ch.rz,tz,k);
+      ch.rry=angLerp(ch.rry,try_,k);
+    }
+    ch.obj.position.set(ch.rx,0,ch.rz);
+    ch.obj.rotation.y=ch.rry;
+    applyPaint(ch.obj,isMe?me3.paint:(p.paint||
+      {pat:"solid",c1:"#ffffff",c2:"#43a047"}));
+    var role=s?roleOf(s,p.id):"lobby";
+    ch.obj.userData.cap.visible=(role==="seeker");
+    var ghost=(role==="found"||role==="spectator");
+    ch.obj.userData.bodyMat.transparent=ghost;
+    ch.obj.userData.bodyMat.opacity=ghost?0.4:1;
+    /* name labels: teammates + spectators only (not for seekers hunting) */
+    var myRole=myRoleNow();
+    var labelVis=myRole==="spectator"||myRole==="found"||
+      !s||s.phase==="lobby"||s.phase==="roundEnd"||s.phase==="finished"||
+      (myRole==="hider"&&role==="hider")||
+      (myRole==="seeker"&&role==="seeker")||isMe;
+    ch.obj.userData.label.visible=labelVis;
+    var pose=isMe?me3.pose:(p.pose||"stand");
+    var moving=isMe?me3.moving:!!p.moving;
+    var frozen=isMe?me3.frozen:!!p.frozen;
+    applyPose(ch.obj,pose,moving,t,frozen);
+    /* found spin celebration */
+    if(s&&s.found[p.id]&&Date.now()-s.found[p.id].at<1400){
+      var ft=(Date.now()-s.found[p.id].at)/1400;
+      ch.obj.position.y=Math.sin(ft*Math.PI)*0.7;
+      ch.obj.rotation.y+=ft*Math.PI*4;
+    }
+  });
+  Object.keys(chars).forEach(function(id){
+    if(!seen[id]){scene.remove(chars[id].obj);delete chars[id]}
+  });
+}
+function updateHUD(now){
+  if(!hudBuilt||!client||!client.state)return;
+  var s=client.state,role=myRoleNow();
+  var banner=$("#banner"),blind=$("#blind");
+  var secs=Math.max(0,Math.ceil((s.phaseEndsAt-now)/1000));
+  var alive=aliveHiders(s,client.players).length;
+  var text="🦎";
+  if(s.phase==="paint")
+    text=role==="seeker"?"🙈 Wait…":"🎨 Paint yourself! "+secs;
+  else if(s.phase==="hide")
+    text=role==="seeker"?"🙈 Almost…":"🙈 Hide! "+secs;
+  else if(s.phase==="seek")
+    text=role==="seeker"?("🔍 Find them! "+alive+" left • "+secs):
+      role==="hider"?("🤫 Stay hidden! "+secs):
+      ("👀 Watching • "+secs);
+  else if(s.phase==="roundEnd")text="🎉 Round over!";
+  else if(s.phase==="finished")text="🏆 Game over!";
+  if(Date.now()<dizzyUntil)text="😵💫 Dizzy!";
+  if(banner.textContent!==text)banner.textContent=text;
+  var dur=s.phase==="paint"?s.settings.paintMs:
+    s.phase==="hide"?s.settings.hideMs:
+    s.phase==="seek"?s.settings.seekMs:9000;
+  var frac=s.phaseEndsAt?clamp((s.phaseEndsAt-now)/dur,0,1):0;
+  $("#timerfill").style.width=(frac*100)+"%";
+  var blindNow=(role==="seeker"&&(s.phase==="paint"||s.phase==="hide")&&
+    (s.seekers||[]).indexOf(client.me.id)>=0);
+  blind.classList.toggle("hidden",!blindNow);
+  if(blindNow)$("#blindtxt").textContent=
+    (s.phase==="paint"?"Hiders are painting… 🎨":"Hiders are hiding… 🙈")+
+    " ("+secs+")";
+  var blendEl=$("#blend");
+  var showBlend=s.settings.blendMeter&&role==="hider"&&
+    (s.phase==="paint"||s.phase==="hide"||s.phase==="seek");
+  blendEl.classList.toggle("hidden",!showBlend);
+  if(showBlend){
+    var b=blendScore(s.settings.map,me3.x,me3.z,me3.paint,me3.pose);
+    var f=blendFace(b.score);
+    var bt=f.emo+" "+f.txt;
+    if(blendEl.textContent!==bt)blendEl.textContent=bt;
+  }
+  $("#tagbtn").classList.toggle("hidden",
+    !(role==="seeker"&&s.phase==="seek"));
+  $("#paintbtn").classList.toggle("hidden",
+    !(role==="hider"&&(s.phase==="paint"||s.phase==="hide")));
+  $("#poserow").style.display=(role==="hider")?"flex":"none";
+  $("#freezebtn").style.display=(role==="hider")?"block":"none";
+}
+function frame(tms){
+  requestAnimationFrame(frame);
+  if(!renderer||!scene)return;
+  var t=tms/1000;
+  var dt=Math.min(0.05,t-(lastFrameT||t));lastFrameT=t;
+  if(client&&client.state&&client.state.phase!=="lobby"){
+    ensureMap(client.state.settings.map);
+    updateMovement(dt);
+    syncCharacters(t);
+    if(tms-lastHudAt>180){lastHudAt=tms;updateHUD(Date.now())}
+  }
+  /* camera: auto-follow behind, drag to orbit, front view while painting */
+  var targetYaw=paintOpen?me3.ry:me3.ry+Math.PI;
+  if(paintOpen||(me3.moving&&Date.now()-lastDragAt>2500))
+    camYaw=angLerp(camYaw,targetYaw,paintOpen?0.08:0.02);
+  var dist=paintOpen?4.2:camDist;
+  var cx=me3.x+Math.sin(camYaw)*Math.cos(camPitch)*dist;
+  var cz=me3.z+Math.cos(camYaw)*Math.cos(camPitch)*dist;
+  var cy=1.4+Math.sin(camPitch)*dist;
+  cx=clamp(cx,-ROOM_W/2-2.5,ROOM_W/2+2.5);
+  cz=clamp(cz,-ROOM_D/2-2.5,ROOM_D/2+2.5);
+  camera.position.set(cx,Math.max(cy,0.7),cz);
+  camera.lookAt(me3.x,1.05,me3.z);
+  renderer.render(scene,camera);
+}
+
+/* boot */
+if(typeof document!=="undefined"&&typeof window!=="undefined"){
+  loadLocal();
+  showHome();
+}
+/* exports for headless tests */
+if(typeof module!=="undefined"&&module.exports){
+  module.exports={MAPS:MAPS,MAP_KEYS:MAP_KEYS,createClient:createClient,
+    newState:newState,startRound:startRound,hostTick:hostTick,
+    processTag:processTag,roleOf:roleOf,aliveHiders:aliveHiders,
+    sortedPlayers:sortedPlayers,blendScore:blendScore,blendFace:blendFace,
+    spotChance:spotChance,backdropAt:backdropAt,moveCollide:moveCollide,
+    losClear:losClear,botPaintForSpot:botPaintForSpot,stepBot:stepBot,
+    newBotAI:newBotAI,colorDist:colorDist,paintAvg:paintAvg,
+    mapPalette:mapPalette,defaultSettings:defaultSettings,
+    findPath:findPath};
+}
+
+</script>
+</body>
+</html>
