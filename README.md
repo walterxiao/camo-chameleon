@@ -5,17 +5,19 @@ family game night (ages 8+). Original game inspired by the
 camouflage hide-and-seek genre; all code and art are original.
 
 **Everyone plays on their own phone/tablet/computer.** One person
-makes a game and shares the 5-letter code (or QR code / link);
+makes a game and shares the join link (or the 5-letter code);
 everyone else joins from their own browser. No app, no account.
 
 ## How to play
 
-1. **🎨 Paint!** (40s) — Hiders paint their white blob body to match
+1. **🎨 Paint!** (40s) — Hiders paint their paper-thin white cutout body
+   (front and back!) to match
    the room. Tap **✨ Match where I stand!** and the game picks the
    colors for you, or tap big color swatches + a pattern
    (⬛ solid, 🌓 two-tone, 🦓 stripes, 🐆 spots).
 2. **🙈 Hide!** (20s) — Run to a good spot, pick a pose
-   (🧍 stand / 🧎 crouch / 🛌 lie down), and freeze.
+   (🧍 stand / 🧎 crouch / 🛌 lie down flat like a sheet
+   of paper), and freeze.
    The emoji meter tells you how hidden you are:
    🦎 invisible! 😎 sneaky 🙂 OK 😬 easy to see 😱 SO visible!
 3. **🔍 Seek!** (90s) — The seeker (orange cap 🧢) runs around and
@@ -52,7 +54,7 @@ Ayako…) in the lobby. Bot hiders sneak to a hiding spot and paint
 themselves to match it (not perfectly — kids can spot them!).
 Bot seekers wander and look around: **good camouflage really works
 on them** — a well-matched, frozen hider is very hard for a bot to
-notice, while a white blob running around gets spotted fast.
+notice, while a white paper man running around gets spotted fast.
 Bots are gentle and a bit slow, on purpose.
 
 ## Multiplayer notes

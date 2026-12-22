@@ -1053,7 +1053,7 @@ function buildMapScene(scene,mapKey){
   scene.add(group);
   return group;
 }
-/* blob character */
+/* paper-thin cutout character */
 function nameSprite(text){
   var cv=document.createElement("canvas");cv.width=256;cv.height=72;
   var g=cv.getContext("2d");
@@ -1069,45 +1069,92 @@ function nameSprite(text){
   sp.scale.set(1.5,0.42,1);sp.position.y=2.15;sp.renderOrder=5;
   return sp;
 }
+/* One flat paper part: a 2D shape extruded just 0.045m deep.
+   Paint texture goes on BOTH flat faces (front + back, so camo works
+   from either side); the thin edge rim stays white like cut paper. */
+function paperShape(kind,w,h){
+  var sh=new THREE.Shape();
+  if(kind==="circle"){
+    sh.absarc(0,0,w/2,0,Math.PI*2,false);
+  }else{ /* rounded rectangle, centered on origin */
+    var r=Math.min(w,h)/2,x=-w/2,y=-h/2;
+    sh.moveTo(x+r,y);
+    sh.lineTo(x+w-r,y);sh.quadraticCurveTo(x+w,y,x+w,y+r);
+    sh.lineTo(x+w,y+h-r);sh.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+    sh.lineTo(x+r,y+h);sh.quadraticCurveTo(x,y+h,x,y+h-r);
+    sh.lineTo(x,y+r);sh.quadraticCurveTo(x,y,x+r,y);
+  }
+  return sh;
+}
+function paperPart(kind,w,h,bodyMat,edgeMat){
+  var geo=new THREE.ExtrudeGeometry(paperShape(kind,w,h),{
+    depth:0.045,bevelEnabled:true,bevelThickness:0.006,
+    bevelSize:0.006,bevelSegments:1,curveSegments:24});
+  geo.translate(0,0,-0.0225); /* center the sheet on z=0 */
+  /* normalize cap UVs to 0..1 so the paint pattern fills each part */
+  geo.computeBoundingBox();
+  var bb=geo.boundingBox,pos=geo.attributes.position,uv=geo.attributes.uv;
+  var sx=Math.max(0.001,bb.max.x-bb.min.x),sy=Math.max(0.001,bb.max.y-bb.min.y);
+  for(var i=0;i<pos.count;i++)
+    uv.setXY(i,(pos.getX(i)-bb.min.x)/sx,(pos.getY(i)-bb.min.y)/sy);
+  uv.needsUpdate=true;
+  var mesh=new THREE.Mesh(geo,[bodyMat,edgeMat]);
+  mesh.castShadow=true;
+  return mesh;
+}
 function buildCharacter(doc){
   var g=new THREE.Group();
   var bodyMat=new THREE.MeshLambertMaterial({
-    map:paintTexture(doc.paint||{pat:"solid",c1:"#ffffff",c2:"#43a047"})});
+    map:paintTexture(doc.paint||{pat:"solid",c1:"#ffffff",c2:"#43a047"}),
+    side:THREE.DoubleSide});
+  var edgeMat=new THREE.MeshLambertMaterial({color:0xffffff,
+    side:THREE.DoubleSide});
   var inner=new THREE.Group();g.add(inner);
-  var body=new THREE.Mesh(new THREE.CapsuleGeometry(0.36,0.55,6,14),bodyMat);
-  body.position.y=0.78;body.castShadow=true;inner.add(body);
-  var head=new THREE.Mesh(new THREE.SphereGeometry(0.31,18,14),bodyMat);
-  head.position.y=1.42;head.castShadow=true;inner.add(head);
-  var eyeMat=new THREE.MeshBasicMaterial({color:0x222222});
-  [-0.11,0.11].forEach(function(ex){
-    var eye=new THREE.Mesh(new THREE.SphereGeometry(0.045,8,8),eyeMat);
-    eye.position.set(ex,1.48,0.28);inner.add(eye);
+  /* legs: two flat strips with little paper shoes */
+  [-1,1].forEach(function(s){
+    var leg=paperPart("rect",0.21,0.58,bodyMat,edgeMat);
+    leg.position.set(s*0.16,0.32,0);inner.add(leg);
+    var shoe=paperPart("rect",0.26,0.11,bodyMat,edgeMat);
+    shoe.position.set(s*0.16,0.055,0.012);inner.add(shoe);
   });
-  var smile=new THREE.Mesh(new THREE.TorusGeometry(0.09,0.018,6,14,Math.PI),
+  /* torso: one wide flat sheet to paint on */
+  var torso=paperPart("rect",0.64,0.82,bodyMat,edgeMat);
+  torso.position.y=0.88;inner.add(torso);
+  /* head: flat circle */
+  var head=paperPart("circle",0.56,0.56,bodyMat,edgeMat);
+  head.position.y=1.42;inner.add(head);
+  /* face on the front only (flat, just above the paper surface) */
+  var eyeMat=new THREE.MeshBasicMaterial({color:0x222222});
+  [-0.10,0.10].forEach(function(ex){
+    var eye=new THREE.Mesh(new THREE.CircleGeometry(0.042,14),eyeMat);
+    eye.position.set(ex,1.48,0.032);inner.add(eye);
+  });
+  var smile=new THREE.Mesh(new THREE.TorusGeometry(0.085,0.016,6,16,Math.PI),
     eyeMat);
-  smile.position.set(0,1.36,0.29);smile.rotation.z=Math.PI;inner.add(smile);
+  smile.position.set(0,1.37,0.032);smile.rotation.z=Math.PI;
+  smile.scale.set(1,1,0.35);inner.add(smile);
+  /* arms: flat strips pivoting at the shoulder so they can flap */
   var arms=[];
   [-1,1].forEach(function(s){
-    var arm=new THREE.Mesh(new THREE.CapsuleGeometry(0.11,0.42,4,10),bodyMat);
-    arm.position.set(s*0.46,0.92,0);arm.rotation.z=s*0.35;
-    arm.castShadow=true;inner.add(arm);arms.push(arm);
-    var foot=new THREE.Mesh(new THREE.SphereGeometry(0.15,10,8),bodyMat);
-    foot.position.set(s*0.18,0.1,0.14);foot.scale.set(1,0.6,1.35);
-    inner.add(foot);
+    var arm=paperPart("rect",0.17,0.62,bodyMat,edgeMat);
+    arm.geometry.translate(0,-0.24,0); /* pivot near the top */
+    arm.position.set(s*0.38,1.18,0);arm.rotation.z=s*0.38;
+    inner.add(arm);arms.push(arm);
   });
-  /* seeker cap */
+  /* seeker cap, flattened like everything else */
   var cap=new THREE.Group();
-  var capTop=new THREE.Mesh(new THREE.SphereGeometry(0.33,16,10,0,Math.PI*2,0,Math.PI/2),
-    new THREE.MeshLambertMaterial({color:0xfb8c00}));
-  capTop.position.y=1.52;cap.add(capTop);
-  var brim=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.34,0.05,14),
-    new THREE.MeshLambertMaterial({color:0xe65100}));
-  brim.position.set(0,1.54,0.3);brim.scale.set(1,1,0.75);cap.add(brim);
+  var capTop=new THREE.Mesh(new THREE.SphereGeometry(0.30,18,12,0,
+    Math.PI*2,0,Math.PI/2),
+    new THREE.MeshLambertMaterial({color:0xfb8c00,side:THREE.DoubleSide}));
+  capTop.position.y=1.50;capTop.scale.set(1,0.8,0.20);cap.add(capTop);
+  var brim=new THREE.Mesh(new THREE.CircleGeometry(0.27,20),
+    new THREE.MeshLambertMaterial({color:0xe65100,side:THREE.DoubleSide}));
+  brim.position.set(0,1.52,0.045);brim.scale.set(1.15,0.34,1);cap.add(brim);
   cap.visible=false;inner.add(cap);
   var label=nameSprite((doc.avatar||"")+" "+doc.name);
   g.add(label);
-  g.userData={inner:inner,bodyMat:bodyMat,cap:cap,label:label,arms:arms,
-    paintKey:"",foundSpin:0};
+  g.userData={inner:inner,bodyMat:bodyMat,edgeMat:edgeMat,cap:cap,
+    label:label,arms:arms,paintKey:"",foundSpin:0};
   return g;
 }
 function applyPaint(charObj,paint){
@@ -1119,26 +1166,32 @@ function applyPaint(charObj,paint){
 }
 function applyPose(charObj,pose,moving,t,frozen){
   var inner=charObj.userData.inner;
-  var sway=(!moving&&!frozen)?Math.sin(t*2.2)*0.015:0;
-  var bob=moving?Math.abs(Math.sin(t*9))*0.09:0;
+  var sway=(!moving&&!frozen)?Math.sin(t*2.2)*0.02:0;
+  var bob=moving?Math.abs(Math.sin(t*9))*0.06:0;
+  /* paper flutter: the sheet twists and tilts a little as it runs */
+  var flutter=moving?Math.sin(t*10)*0.20:sway*2;
+  var tilt=moving?Math.sin(t*7.3)*0.07:0;
   if(pose==="crouch"){
-    inner.scale.set(1.08,0.66,1.08);inner.rotation.x=0.25;
-    inner.position.y=bob*0.5+sway;
+    inner.scale.set(1.10,0.64,1);inner.rotation.x=0.28;
+    inner.rotation.y=flutter*0.6;inner.rotation.z=tilt;
+    inner.position.y=bob*0.5;inner.position.z=0;
   }else if(pose==="lie"){
-    inner.scale.set(1,1,1);inner.rotation.x=-Math.PI/2+0.12;
-    inner.position.y=0.38;inner.position.z=0.55;
+    /* flat sheet of paper on the floor, face up */
+    inner.scale.set(1,1,1);inner.rotation.x=-Math.PI/2;
+    inner.rotation.y=0;inner.rotation.z=0;
+    inner.position.y=0.035;inner.position.z=0.80;
   }else{
-    inner.scale.set(1,1,1);inner.rotation.x=moving?0.12:sway;
-    inner.position.y=bob+sway;inner.position.z=0;
+    inner.scale.set(1,1,1);inner.rotation.x=moving?0.10:sway;
+    inner.rotation.y=flutter;inner.rotation.z=tilt;
+    inner.position.y=bob;inner.position.z=0;
   }
-  if(pose!=="lie")inner.position.z=0;
   var arms=charObj.userData.arms;
   if(moving&&pose==="stand"){
-    arms[0].rotation.x=Math.sin(t*9)*0.7;
-    arms[1].rotation.x=-Math.sin(t*9)*0.7;
+    /* paper arms flap forward/back as you run */
+    arms[0].rotation.x=Math.sin(t*9)*0.55;
+    arms[1].rotation.x=-Math.sin(t*9)*0.55;
   }else{arms[0].rotation.x=0;arms[1].rotation.x=0}
 }
-
 /* ---------------- browser app ---------------- */
 var client=null, myName="", myAvatar="🦎";
 var renderer=null,scene=null,camera=null,mapGroup=null,curMapKey=null;
@@ -1736,6 +1789,8 @@ function syncCharacters(t){
     var ghost=(role==="found"||role==="spectator");
     ch.obj.userData.bodyMat.transparent=ghost;
     ch.obj.userData.bodyMat.opacity=ghost?0.4:1;
+    ch.obj.userData.edgeMat.transparent=ghost;
+    ch.obj.userData.edgeMat.opacity=ghost?0.4:1;
     /* name labels: teammates + spectators only (not for seekers hunting) */
     var myRole=myRoleNow();
     var labelVis=myRole==="spectator"||myRole==="found"||
