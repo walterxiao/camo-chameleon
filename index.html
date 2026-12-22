@@ -1310,10 +1310,9 @@ function showLobby(force){
   '<h1 class="logo">🦎 Game Lobby</h1>'+
   '<div class="card"><p class="small">Tell your family this code:</p>'+
   '<div class="code">'+esc(client.roomCode)+'</div>'+
-  '<img class="qr" width="150" height="150" alt="Join QR code" src='+
-  '"https://api.qrserver.com/v1/create-qr-code/?size=150x150&margin=0&data='+
-  encodeURIComponent(joinURL(client.roomCode))+'">'+
-  '<p class="small">📷 Scan, or open the link and type the code</p></div>'+
+  '<p class="small">Share this link with your family:</p>'+
+  '<button class="bigbtn blue" id="sharelink">🔗 Share join link</button>'+
+  '<p class="small" style="word-break:break-all">'+esc(joinURL(client.roomCode))+'</p></div>'+
   '<div class="card"><h2>👨‍👩‍👧‍👦 Players ('+list.length+')</h2><div class="plist">'+
   list.map(function(p){
     return '<div class="prow"><span>'+esc(p.avatar||"🦎")+'</span>'+
@@ -1340,6 +1339,14 @@ function showLobby(force){
    :'<p class="sub">⏳ Waiting for the host to start…</p>')+
   '<button class="linkbtn" id="howto2">❓ How to play</button>'+
   '<button class="linkbtn" id="leave">🚪 Leave</button></div>';
+  var sh=$("#sharelink");
+  if(sh)sh.onclick=function(){
+    var url=joinURL(client.roomCode);
+    if(navigator.share){navigator.share({title:"🦎 Camo Chameleon",text:"Join my game! Code: "+client.roomCode,url:url}).catch(function(){});}
+    else if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(url).then(function(){sh.textContent="✅ Link copied!";setTimeout(function(){sh.textContent="🔗 Share join link"},2000);}).catch(function(){});
+    }
+  };
   document.querySelectorAll("[data-set]").forEach(function(b){
     b.onclick=function(){
       if(!client.isHost())return;
