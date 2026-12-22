@@ -15,7 +15,8 @@ everyone else joins from their own browser. No app, no account.
    the room. Tap **✨ Match where I stand!** and the game picks the
    colors for you, or tap big color swatches + a pattern
    (⬛ solid, 🌓 two-tone, 🦓 stripes, 🐆 spots).
-2. **🙈 Hide!** (20s) — Run to a good spot, pick a pose
+2. **🙈 Hide!** (20s) — Run to a good spot and press right up
+   against the wall or furniture (no gap — paper-thin!), pick a pose
    (🧍 stand / 🧎 crouch / 🛌 lie down flat like a sheet
    of paper), and freeze.
    The emoji meter tells you how hidden you are:
